@@ -509,7 +509,7 @@ app:
 ```
 
 Notes:
-- **No `permissions.external`** (no egress) and no other scopes. Freeze this block at G1 (Sun 22 Nov): a scope or egress change after release forces a major version and admin re-consent [S].
+- **No `permissions.external`** (no egress) and no other scopes. Freeze this block at G1 (Mon 23 Nov): a scope or egress change after release forces a major version and admin re-consent [S].
 - `src/index.ts` must export `resolver`, `onIssueUpdated`, `scheduledScan`, `readIssueForEdit`, `proposeChanges`, `getChangesetTool`, `listChangesetsTool`, `withdrawChangesetTool` and nothing else.
 - Everything the agent sees (descriptions, input titles) is generated from the same text as `agent-surface.md`; do not edit one without the other.
 - The `read:jira-user` scope is the one addition to the three earlier mentioned. It is used for display names and account type only. If W5 shows it hurts the consent flow, drop it and show "a colleague".

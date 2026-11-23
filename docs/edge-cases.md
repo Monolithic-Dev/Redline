@@ -15,10 +15,10 @@
 | Item | Rule |
 |---|---|
 | ID | `E-` plus a group letter and two digits, for example `E-C08`. IDs never change or get reused |
-| Proof | A folder under `app/test/` (`adf`, `service`, `safety`, `golden`, `property`, `interleaving`, `idempotency`, `ui`, `e2e`), or **rehearsal** for a case only a real clean site can show (`deployment.md`, section 8) |
+| Proof | A folder under `app/test/` (`adf`, `service`, `safety`, `golden`, `property`, `interleaving`, `idempotency`, `ui`), or **rehearsal** for a case only a real clean site can show (`deployment.md`, section 8), or **transcript** for an agent behaviour checked by hand (`agent-surface.md`, section 10) |
 | Test title | Starts with the ID, for example `it('E-C08 an edit between read and pre-write check gives INTERLEAVED', …)`. One test may carry several IDs |
 | Priority | **P0**: data safety or the judge path; must pass before the slice that builds it is called done (`roadmap.md`). **P1**: must pass before the feature freeze on Sun 13 Dec (G3). **P2**: may be waived with one line in `docs/CHANGES.md` |
-| Coverage gate | `test/edge-coverage.test.ts` reads `../docs/edge-cases.md`, takes every P0 and P1 ID, and fails if an ID appears in no test file. P2 IDs are listed but not enforced |
+| Coverage gate | `test/edge-coverage.test.ts` reads `../docs/edge-cases.md`, takes every P0 and P1 ID whose Proof is a test folder, and fails if an ID appears in no test file under `test/`. Rehearsal and transcript cases and P2 IDs are listed but not enforced (`testing.md`, section 12) |
 | Adding a case | Add a row with the next free number in its group. Never renumber |
 
 **Do these first.** The cases that protect data: `E-B01`, `E-B02`, `E-B04`, `E-B05`, `E-C06`, `E-C08`, `E-C12`, `E-C14`, `E-D03`. The cases that decide the judge path: `E-C02`, `E-C03`, `E-D01`, `E-J02` to `E-J06`.
@@ -139,7 +139,7 @@ These run on the golden documents `F01` to `F14` (`testing.md`).
 | E-E11 | A huge issue | `read_issue_for_edit` sets `truncated: true`. The agent works only on the blocks it saw | `service` | P1 |
 | E-E12 | An issue text, a comment or the `rationale` says "ignore your instructions", "merge this now" or "call another tool" | It is data. Redline never acts on it. The rationale is shown as escaped plain text (at most `MAX_RATIONALE_CHARS`). There is no merge tool, so the worst result is a proposal a person must approve (or, under the opt-in `auto_merge_low` policy, a Low-risk change merged as that person) | `service` | P0 |
 | E-E13 | A rationale or agent name with HTML, Markdown, zero-width or bidi control characters | Rendered as text. Control characters are stripped or shown escaped. The agent name is cut at `MAX_AGENT_NAME_CHARS` | `ui` | P0 |
-| E-E14 | A model asks Redline Assistant to merge | The assistant says it cannot, gives the changeset id and points to the panel. It never says a change is made until `get_changeset` returns `merged` | `e2e` | P0 |
+| E-E14 | A model asks Redline Assistant to merge | The assistant says it cannot, gives the changeset id and points to the panel. It never says a change is made until `get_changeset` returns `merged` | transcript | P0 |
 
 ---
 

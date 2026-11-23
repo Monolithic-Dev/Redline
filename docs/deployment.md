@@ -27,7 +27,7 @@
 
 ---
 
-## 2. One-time setup (Sun 22 Nov, with the spikes)
+## 2. One-time setup (Mon 23 Nov, with the spikes)
 
 ```bash
 npm i -g @forge/cli
@@ -41,7 +41,7 @@ forge lint                        # validate manifest.yml; fix what V1 and V2 fl
 
 ⚠ If your CLI has no `register`, run `forge create` in an empty folder with the Jira issue panel template, copy the `id:` line from its manifest into `app/manifest.yml`, and delete that folder.
 
-**Freeze at G1 (Sun 22 Nov):** the `permissions` block of the manifest (four scopes, no `external`). A later scope change forces admin re-consent and a major version [S].
+**Freeze at G1 (Mon 23 Nov):** the `permissions` block of the manifest (four scopes, no `external`). A later scope change forces admin re-consent and a major version [S].
 
 **Spikes** live in `spikes/` at the repository root (a throwaway Forge app, never merged into `app/`) with results in `spikes/results.md` (`spikes.md` has the procedure).
 

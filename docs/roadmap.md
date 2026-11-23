@@ -107,7 +107,7 @@ Estimates are owner hours (section 3). "Proof" lists the test folders under `app
 
 | ID | Task | Files | Proof | Done when | h |
 |---|---|---|---|---|---|
-| T-A01 | Scaffold the repository | `app/package.json`, `tsconfig.json`, `eslint.config.js`, `vitest.config.ts`, `manifest.yml`, `src/index.ts`, `.github/workflows/ci.yml` | CI | The three commands pass on a stub test; `forge lint` accepts the manifest (V1, V2); CI is green on the first push | 1.5 |
+| T-A01 | Scaffold the repository | `app/package.json`, `tsconfig.json`, `.eslintrc.cjs`, `.prettierrc`, `vitest.config.ts`, `manifest.yml`, `src/index.ts`, `.github/workflows/ci.yml` | CI | The three commands pass on a stub test; `forge lint` accepts the manifest (V1, V2); CI is green on the first push | 1.5 |
 | T-A02 | The contract in code | `src/core/types.ts`, `api.ts`, `errors.ts`, `limits.ts`, `features.ts`, `version.ts`, `ports.ts`, `keys.ts` | `service/errors`, `service/keys`, `service/features` | Every status, error code, risk reason, op, limit and key family in `data-model.md` exists under its exact name; a test lists the 20 codes and 12 key families | 1.5 |
 | T-A03 | Document model | `core/adf/canonical.ts`, `known.ts`, `blocks.ts`, `plain.ts`, `readview.ts` | `adf/canonical`, `known`, `blocks`, `plain`, `readview` | Reading twice gives equal tokens; `blockRef` round-trips; display lines exist for every node kind; the read view stops at `READ_TEXT_BUDGET_CHARS` | 2 |
 | T-A04 | Anchor resolution | `core/adf/resolve.ts` | `adf/resolve`; E-A01 to E-A06, E-A10, E-A12 | All three anchor kinds resolve; every anchor error carries its `details`; the input document is never mutated | 2 |
@@ -176,6 +176,8 @@ Lite skips T-E01 to T-E03 and T-E05, and does a smaller T-E06 (about 3 hours) an
 **G3 (Sun 13 Dec):** freeze features and the manifest. Re-run the gallery and repository check and update `submission.md`, section 7.
 
 ### 4.6 Slice F: hardening and submission (Mon 14 to Sat 19 Dec)
+
+Lite is 18 hours here instead of 20: T-F01 takes 4 hours (no safety-net scenario to rehearse) and T-F04 takes 6 (a video without the safety-net scene). R2 and R3 run in slice F's first week and R4 on Fri 18 Dec; of the 5 hours of T-F01, about 1.5 are R2, 1.5 are R3 and 2 are R4 **[I]**.
 
 | ID | Task | Files | Proof | Done when | h |
 |---|---|---|---|---|---|

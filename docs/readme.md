@@ -78,15 +78,31 @@ The one rule behind the design: **Redline reviews what comes through Redline.** 
 | `submission.md` | Devpost fields, claims ledger, honest limits, video script, judge instructions | Skim now; use in F | about 7,400 |
 | `edge-cases.md` | 135 edge cases in groups A to K, with priorities and a coverage gate | With every task | about 5,800 |
 | `spikes.md` | Six experiments (W1 to W6) and the V-list that settle the open platform questions | First week | about 4,300 |
-| `roadmap.md` | Calendar, the capacity rule and Lite, the numbered tasks, cut order, risks | Before you start; every Sunday | about 4,300 |
+| `roadmap.md` | Calendar, the capacity rule and Lite, the numbered tasks, cut order, risks | Before you start; every Sunday | about 4,400 |
 | `testing.md` | Test layers, golden fixtures, properties, the benchmark, manual rehearsals | From slice A | about 3,800 |
+
+**The nine phase runbooks** (folder `phases/`, one standalone file per phase, written from the files above). Each has a header, a task checklist with exact files, functions and named tests, the engineering concerns, a checkable definition of done, risks, a time budget with a cut-first list, a handoff with a git tag, and the assumptions and spec issues it found. Phase 1 holds the nine-row plan at a glance.
+
+| Phase | File | Dates (IST) | Task hours Full / Lite | Ends with |
+|---|---|---|---|---|
+| 1 | `phases/phase-1-env-spikes-scaffold.md` | Mon 23 – Tue 24 Nov | 3 / 3 | `phase-1-done`, G1 |
+| 2 | `phases/phase-2-document-engine.md` | Tue 24 – Fri 27 Nov | 12 / 12 | `phase-2-done` |
+| 3 | `phases/phase-3-service-and-forge-adapters.md` | Sat 28 Nov – Tue 1 Dec | 15.5 / 14.5 | `phase-3-done`, G2 |
+| 4 | `phases/phase-4-panel-tools-and-clean-site.md` | Wed 2 – Sun 6 Dec | 16.5 / 15 | `checkpoint`, `m1`, `phase-4-done` |
+| 5 | `phases/phase-5-safety-net.md` | Mon 7 – Wed 9 Dec | 7 / 0 | `phase-5-done` |
+| 6 | `phases/phase-6-assistant-policy-settings.md` | Wed 9 – Fri 11 Dec | 8 / 4 | `phase-6-done` |
+| 7 | `phases/phase-7-benchmark-corpora-freeze.md` | Fri 11 – Sun 13 Dec | 9 / 5 | `phase-7-done`, `g3-freeze`, G3 |
+| 8 | `phases/phase-8-hardening-and-release.md` | Mon 14 – Thu 17 Dec | 7 / 6 | `phase-8-done` (v1.0.0) |
+| 9 | `phases/phase-9-video-devpost-submit.md` | Thu 17 – Sat 19 Dec | 13 / 12 | `submitted` |
+
+Task hours total 91 (Full) and 71.5 (Lite); spike hours are listed separately in phases 1 to 3.
 
 Plus `redline-build-spec.zip` (all of the above in one file).
 
 **Three reading orders.**
 
 - **Rk, 30 minutes:** `prd.md` sections 1 to 5, then `submission.md` sections 2 to 4 (what you will claim), then `roadmap.md` section 3 (the capacity rule), then `spikes.md` section 2 onwards.
-- **Coding agent, every task:** the task row in `roadmap.md` section 4, the files it names, `data-model.md` (always) and the edge-case group it lists.
+- **Coding agent, every task:** the phase file you are executing, then the task row in `roadmap.md` section 4, the files it names, `data-model.md` (always) and the edge-case group it lists.
 - **Judge-facing text, when it is time:** `submission.md` in order, then the clean-site rehearsal in `deployment.md`, section 8.
 
 **Rules that apply to every file.**
@@ -206,17 +222,19 @@ You can change any of these; the files say where each one matters.
 
 ## 10. Kickoff prompt for the coding agent
 
-Paste this once, with the repository open and the 16 files in a `spec/` folder.
+Paste this once, with the repository open, the 16 files in `docs/` and the nine phase files in `docs/phases/`.
 
 ```text
 You are building Redline, an Atlassian Forge app for Jira Cloud, for the Codegeist 2026 hackathon.
-The specification is the 16 markdown files in spec/. Read readme.md, then prd.md, then data-model.md.
+The specification is the 16 markdown files in docs/. The nine phase runbooks are in docs/phases/.
+Read docs/readme.md, then docs/prd.md, then docs/data-model.md, then the phase file you are told to execute.
 
 Rules:
 1. data-model.md is the contract. Never rename a status, error code, risk reason, tool, resolver or
    storage key. If a file is wrong or silent, add a line to docs/CHANGES.md and use the most
    conservative reading. Do not invent a new name.
-2. Work through roadmap.md section 4 one task at a time, starting with T-A01. One task per pull request.
+2. Work through the phase file you are given one task at a time (the tasks are the rows of roadmap.md
+   section 4, starting with T-A01). One task per pull request.
    Read the files the task names. Write the tests first and name each test with its edge-case ID.
 3. src/core is pure TypeScript with no Forge imports (architecture.md, section 6).
 4. Stop when the task's "Done when" line is true and typecheck, lint and test pass. Do not start the next task.

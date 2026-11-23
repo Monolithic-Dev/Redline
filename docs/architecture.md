@@ -346,7 +346,7 @@ Quotas to remember [S]: 4,000 KVS reads and 4,000 writes per minute per installa
 | `exportPurge` | on | off |
 | `sample`, `homePage`, Rovo agent, MCP, panel review, revert | on | on |
 
-Lite is selected on Sat 5 Dec if the checkpoint fails, or from day one if capacity is under about 15 hours a week (`roadmap.md`).
+Lite is selected on Sat 5 Dec if the checkpoint fails, or from day one if capacity is under about 26 hours a week (`roadmap.md`, section 3).
 
 ---
 

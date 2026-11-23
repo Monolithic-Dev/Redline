@@ -107,7 +107,7 @@ The test also asserts that no resolver response contains a changeset of an issue
 
 - **`permissions.external`: none.** No `fetch`, no outbound domains, no remote resources in the iframe (fonts and icons are bundled). ⚠ V7: confirm the Custom UI default CSP blocks external calls and that Atlaskit works without any.
 - **No `asApp` writes.** The update handler and the hourly scan read with `asApp`, which is the only place the app identity is used.
-- **Scope changes** after release force admin re-consent and a major version [S]. Freeze the list at G1 (Sun 22 Nov).
+- **Scope changes** after release force admin re-consent and a major version [S]. Freeze the list at G1 (Mon 23 Nov).
 - **"Runs on Atlassian."** With no egress and Forge storage only, Redline may qualify for the program's badge. ⚠ Confirm the criteria before claiming it anywhere.
 
 ---

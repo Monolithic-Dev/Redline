@@ -118,7 +118,7 @@ Format: *Given / When / Then*. "Tokens equal" means the per-field tokens of the 
 
 **US-05 · Reject with a comment.** *As a reviewer,* When I click **Reject with comment** and enter text, Then the status is `rejected`, and `get_changeset` returns my comment to the agent.
 
-**US-06 · Conflicts and rebase.** *As a reviewer,* Given a colleague edited a *different* block since the proposal, Then the panel says "Rebased: nothing of the colleague's edit is lost" and merge applies on top. Given the colleague edited the *same* text, Then the op shows as a conflict with theirs against proposed, and I can **Merge the non-conflicting changes** (`partial: true`).
+**US-06 · Conflicts and rebase.** *As a reviewer,* Given a colleague edited a *different* block since the proposal, Then the panel says "The issue changed after this was proposed. Redline re-applied the proposal to the current text and nothing overlaps." and merge applies on top, with nothing of the colleague's edit lost. Given the colleague edited the *same* text, Then the op shows as a conflict with theirs against proposed, and I can **Merge the {n} changes that still apply** (`partial: true`).
 
 **US-07 · Revert in one click.** *As a reviewer,* Given a merged changeset, When I click **Revert** and confirm the preview, Then the patches are replayed, later edits to other blocks are kept, and the status is `reverted`. If someone edited the same block, I choose per block: keep theirs or revert anyway.
 
@@ -126,7 +126,7 @@ Format: *Given / When / Then*. "Tokens equal" means the per-field tokens of the 
 
 **US-09 · Risk and preserve report.** *As a reviewer,* Then every proposal shows a deterministic risk tier (`low`, `medium`, `high`) with reason codes, and counts of media, mentions, links, tables and unknown nodes before and after. A `delete_block` is always `high`.
 
-**US-10 · Judge path.** *As a judge on an empty site,* When I open **Apps → Redline** and click **Create sample issue and proposal**, Then within one minute I can see the diff, merge, and revert, with no agent, Rovo or MCP. Buttons **Simulate colleague edit (different paragraph)** and **(same sentence)** show rebase and conflict.
+**US-10 · Judge path.** *As a judge on an empty site,* When I open **Apps → Redline** and click **Create sample issue and proposal**, Then within one minute I can see the diff, merge, and revert, with no agent, Rovo or MCP. On the home page, the sample row's buttons **Simulate edit: no overlap** (a colleague edits another paragraph) and **Simulate edit: overlap** (a colleague edits the same sentence) show rebase and conflict.
 
 **US-11 · Rovo Assistant.** *As a requester,* When I ask Redline Assistant in Rovo chat to "tighten the repro steps and add acceptance criteria", Then it reads the issue, proposes, reports the changeset id and risk, and tells me to review in the panel. It never claims a change is made until `get_changeset` says `merged`.
 
@@ -215,7 +215,7 @@ Format: *Given / When / Then*. "Tokens equal" means the per-field tokens of the 
 3. The sample issue opens with the panel: *1 proposal waiting*, risk **Medium**, "Keeps 1 table, 1 mention".
 4. Review the redline diff → **Merge** → Jira shows the change under the judge's name.
 5. **Revert** → the original is back.
-6. **Simulate colleague edit (different paragraph)** then merge a fresh proposal → "Rebased". **Simulate colleague edit (same sentence)** → conflict → **Merge the non-conflicting changes**.
+6. Home page, sample row: **Propose again**, then **Simulate edit: no overlap**; open the issue: the banner says Redline re-applied the proposal; **Merge**. **Undo this merge**, **Propose again**, **Simulate edit: overlap** → conflict → **Merge the 2 changes that still apply**.
 7. Optional: ask Redline Assistant in Rovo chat on any issue; optional: outside MCP client; optional: protect an issue and edit it badly to see **Damage detected**.
 
 Every admin or consent step on this path is written into the test instructions (`submission.md`).
@@ -251,8 +251,8 @@ Every admin or consent step on this path is written into the test instructions (
 | # | Assumption or question | Why it matters | Resolved by |
 |---|---|---|---|
 | 1 | You are solo | Capacity drives scope; with a partner, split Core (you) and Panel/Design (them) | Your answer |
-| 2 | Hours per week you can give Redline | Under about 15 hours a week, start in **Lite** from day one (`roadmap.md`, section 3) | Your answer |
-| 3 | Native damage reproduces (W1) | Strengthens the Impact story; the pick stands either way | W1, Sat 21–Sun 22 Nov |
+| 2 | Hours per week you can give Redline | Under about 26 hours a week, start in **Lite** from day one; under about 13, even Lite will not fit (`roadmap.md`, section 3) | Your answer |
+| 3 | Native damage reproduces (W1) | Strengthens the Impact story; the pick stands either way | W1, by Sun 29 Nov |
 | 4 | Outside MCP client works (W2) | The MCP bonus claim; Rovo-first demo otherwise | W2 |
 | 5 | Update events are reliable (W3) | Decides whether the safety net is a headline feature or a "Scan now" feature | W3 |
 | 6 | A description-only `PUT` preserves attachments and inline media (W4) | Blocks the write path if false | W4 |
@@ -265,7 +265,7 @@ Every admin or consent step on this path is written into the test instructions (
 
 | Risk | Signal | Response |
 |---|---|---|
-| A close clone appears | Gallery and repo checks on Sun 22 Nov, Tue 1 Dec, Sun 13 Dec | Compete on depth: ADF-aware rebase, revert, the benchmark. Switch only per the written rules |
+| A close clone appears | Gallery and repo checks on Mon 23 Nov, Tue 1 Dec, Sun 13 Dec | Compete on depth: ADF-aware rebase, revert, the benchmark. Switch only per the written rules |
 | Atlassian ships a native diff and per-change approval | Weekly read of ECO-1689, the changelog and the guardrails guide | Switch to Airlock |
 | Review layer grows | Slice C not done by Sat 5 Dec | Ship Lite |
 | ADF edge cases | Fewer than 6 of 10 fixtures pass by Fri 27 Nov | Restrict to paragraphs, headings and lists, and fail safely on everything else |
