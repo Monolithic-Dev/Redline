@@ -45,6 +45,7 @@ export default [
         { object: 'crypto', property: 'randomUUID', message: 'Use IdGen' },
       ],
       'no-restricted-syntax': [
+        'error',
         {
           selector: "NewExpression[callee.name='Date'][arguments.length=0]",
           message: 'Use Clock',

@@ -54,6 +54,6 @@ describe('errors', () => {
     expect(apiErr.hint).toBe(ERROR_META.ANCHOR_NOT_FOUND.defaultHint);
     expect(apiErr.retryable).toBe(false);
     expect(apiErr.details).toEqual({ nearest: [{ ref: 'b1-abc', line: 'hello world' }] });
-    expect((apiErr as Record<string, unknown>).stack).toBeUndefined();
+    expect((apiErr as unknown as Record<string, unknown>).stack).toBeUndefined();
   });
 });
