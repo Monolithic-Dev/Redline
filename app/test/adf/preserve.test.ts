@@ -1,8 +1,50 @@
 import { describe, expect, it } from 'vitest';
-import { countNodes, preserveReport } from '../../src/core/adf/preserve.js';
+import { computeRemovedPct, countNodes, preserveReport } from '../../src/core/adf/preserve.js';
 import type { AdfDoc } from '../../src/core/types.js';
 
 describe('preserve report and node counts (T-A06)', () => {
+  it('computeRemovedPct: returns 0 for null, empty, or identical docs', () => {
+    expect(computeRemovedPct(null, null)).toBe(0);
+    const doc: AdfDoc = {
+      version: 1,
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Unchanged content' }],
+        },
+      ],
+    };
+    expect(computeRemovedPct(doc, doc)).toBe(0);
+  });
+
+  it('computeRemovedPct: accurately measures word-level removals within changed blocks', () => {
+    const beforeDoc: AdfDoc = {
+      version: 1,
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Hello brave new world' }],
+        },
+      ],
+    };
+    const afterDoc: AdfDoc = {
+      version: 1,
+      type: 'doc',
+      content: [
+        {
+          type: 'paragraph',
+          content: [{ type: 'text', text: 'Hello world' }],
+        },
+      ],
+    };
+    // Total before: 21 chars. Removed: "brave new " (10 chars or 11 chars depending on space grouping) -> ~47.6%
+    const pct = computeRemovedPct(beforeDoc, afterDoc);
+    expect(pct).toBeGreaterThan(40);
+    expect(pct).toBeLessThan(55);
+  });
+
   it('preserve: counts per node type match before and after for a text-only edit', () => {
     const beforeDoc: AdfDoc = {
       version: 1,
