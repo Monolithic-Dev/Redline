@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Document containing an unknown third-party extension block:" }
+      ]
+    },
+    {
+      "type": "customAnalyticsWidget",
+      "attrs": {
+        "extensionKey": "custom-chart-plugin",
+        "chartType": "scatter",
+        "metricId": 9942,
+        "nestedConfig": { "refreshInterval": 30 }
+      },
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            { "type": "text", "text": "Fallback text inside custom extension container." }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "End of document with unknown node." }
+      ]
+    }
+  ]
+}
