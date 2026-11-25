@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Current milestone state: " },
+        {
+          "type": "status",
+          "attrs": {
+            "text": "IN PROGRESS",
+            "color": "blue",
+            "localId": "status-01"
+          }
+        },
+        { "type": "text", "text": " with target delivery date " },
+        {
+          "type": "date",
+          "attrs": {
+            "timestamp": "1764115200000"
+          }
+        },
+        { "type": "text", "text": "." }
+      ]
+    }
+  ]
+}
