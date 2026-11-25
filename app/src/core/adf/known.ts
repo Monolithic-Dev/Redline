@@ -94,7 +94,8 @@ export function atomToken(node: AdfNode): string {
       if (typeof attrs.text === 'string' && attrs.text) {
         return attrs.text;
       }
-      return `:${attrs.shortName ?? 'emoji'}:`;
+      const short = typeof attrs.shortName === 'string' ? attrs.shortName : 'emoji';
+      return short.startsWith(':') && short.endsWith(':') ? short : `:${short}:`;
     }
     case 'inlineCard': {
       return `[card:${attrs.url ?? ''}]`;

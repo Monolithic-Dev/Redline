@@ -85,14 +85,14 @@ export function normalizeNode(node: AdfNode): AdfNode {
         continue; // drop empty text nodes
       }
       // merge adjacent text nodes with identical marks
+      const prev = normalizedChildren[normalizedChildren.length - 1];
       if (
         normChild.type === 'text' &&
-        normalizedChildren.length > 0 &&
-        normalizedChildren[normalizedChildren.length - 1].type === 'text' &&
-        canonicalJson(normalizedChildren[normalizedChildren.length - 1].marks ?? []) ===
-          canonicalJson(normChild.marks ?? [])
+        prev &&
+        prev.type === 'text' &&
+        canonicalJson(prev.marks ?? []) === canonicalJson(normChild.marks ?? [])
       ) {
-        normalizedChildren[normalizedChildren.length - 1].text += normChild.text ?? '';
+        prev.text = (prev.text ?? '') + (normChild.text ?? '');
       } else {
         normalizedChildren.push(normChild);
       }

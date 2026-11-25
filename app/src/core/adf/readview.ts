@@ -1,4 +1,4 @@
-import { LIMITS } from '../limits.js';
+import { READ_TEXT_BUDGET_CHARS } from '../limits.js';
 import type { AdfDoc } from '../types.js';
 import { blocksOf } from './blocks.js';
 import { leavesOf, plainOf } from './plain.js';
@@ -18,7 +18,7 @@ export interface ReadViewResult {
 
 export function readViewOf(
   doc: AdfDoc | null | undefined,
-  budgetChars = LIMITS.READ_TEXT_BUDGET_CHARS
+  budgetChars = READ_TEXT_BUDGET_CHARS
 ): ReadViewResult {
   const blocks = blocksOf(doc);
   const resultBlocks: ReadViewBlock[] = [];
