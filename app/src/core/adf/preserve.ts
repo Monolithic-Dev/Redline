@@ -1,4 +1,6 @@
+import { diffArrays, diffWordsWithSpace } from 'diff';
 import type { AdfDoc, AdfNode, Counts, PreserveReport } from '../types.js';
+import { blocksOf } from './blocks.js';
 import { KNOWN_NODES } from './known.js';
 import { leavesOf, plainOf } from './plain.js';
 
@@ -72,6 +74,95 @@ export function countNodes(doc: AdfDoc | null | undefined): Counts {
   return counts;
 }
 
+export function computeRemovedPct(
+  before: AdfDoc | null | undefined,
+  after: AdfDoc | null | undefined
+): number {
+  const aBlocks = blocksOf(before);
+  const bBlocks = blocksOf(after);
+
+  let totalBeforeChars = 0;
+  for (const b of aBlocks) {
+    const leaves = leavesOf(b.node);
+    for (const l of leaves) {
+      totalBeforeChars += plainOf(l.leaf).length;
+    }
+  }
+
+  if (totalBeforeChars === 0) return 0;
+
+  const blockDiff = diffArrays(
+    aBlocks.map((b) => b.fp),
+    bBlocks.map((b) => b.fp)
+  );
+
+  let removedChars = 0;
+  let aIdx = 0;
+  let bIdx = 0;
+
+  for (let i = 0; i < blockDiff.length; i++) {
+    const part = blockDiff[i];
+    if (!part) continue;
+
+    if (!part.added && !part.removed) {
+      aIdx += part.count ?? 0;
+      bIdx += part.count ?? 0;
+    } else if (part.removed) {
+      const nextPart = blockDiff[i + 1];
+      if (nextPart && nextPart.added) {
+        // Paired changed blocks
+        const count = Math.min(part.count ?? 0, nextPart.count ?? 0);
+        for (let j = 0; j < count; j++) {
+          const oldBlock = aBlocks[aIdx + j];
+          const newBlock = bBlocks[bIdx + j];
+          if (!oldBlock || !newBlock) continue;
+
+          const oldText = leavesOf(oldBlock.node).map((l) => plainOf(l.leaf)).join('\n');
+          const newText = leavesOf(newBlock.node).map((l) => plainOf(l.leaf)).join('\n');
+          const wordDiff = diffWordsWithSpace(oldText, newText);
+
+          for (const w of wordDiff) {
+            if (w.removed) {
+              removedChars += w.value.length;
+            }
+          }
+        }
+
+        // Leftover removals
+        if ((part.count ?? 0) > count) {
+          for (let j = count; j < (part.count ?? 0); j++) {
+            const blk = aBlocks[aIdx + j];
+            if (!blk) continue;
+            for (const l of leavesOf(blk.node)) {
+              removedChars += plainOf(l.leaf).length;
+            }
+          }
+        }
+
+        aIdx += part.count ?? 0;
+        bIdx += nextPart.count ?? 0;
+        i++;
+      } else {
+        // Deleted blocks
+        const count = part.count ?? 0;
+        for (let j = 0; j < count; j++) {
+          const blk = aBlocks[aIdx + j];
+          if (!blk) continue;
+          for (const l of leavesOf(blk.node)) {
+            removedChars += plainOf(l.leaf).length;
+          }
+        }
+        aIdx += count;
+      }
+    } else if (part.added) {
+      bIdx += part.count ?? 0;
+    }
+  }
+
+  const pct = (removedChars / totalBeforeChars) * 100;
+  return Math.round(pct * 10) / 10;
+}
+
 export function preserveReport(
   before: AdfDoc | null | undefined,
   after: AdfDoc | null | undefined,
@@ -87,32 +178,7 @@ export function preserveReport(
     }
   }
 
-  // Calculate removedPct
-  let totalBeforeChars = 0;
-  if (before && before.content) {
-    for (const b of before.content) {
-      const leaves = leavesOf(b);
-      for (const l of leaves) {
-        totalBeforeChars += plainOf(l.leaf).length;
-      }
-    }
-  }
-
-  let totalAfterChars = 0;
-  if (after && after.content) {
-    for (const b of after.content) {
-      const leaves = leavesOf(b);
-      for (const l of leaves) {
-        totalAfterChars += plainOf(l.leaf).length;
-      }
-    }
-  }
-
-  let removedPct = 0;
-  if (totalBeforeChars > 0 && totalAfterChars < totalBeforeChars) {
-    const diff = totalBeforeChars - totalAfterChars;
-    removedPct = Math.round((diff / totalBeforeChars) * 1000) / 10;
-  }
+  const removedPct = computeRemovedPct(before, after);
 
   return {
     before: beforeCounts,

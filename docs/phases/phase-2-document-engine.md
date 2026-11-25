@@ -323,13 +323,13 @@ Source: `spikes.md`, section 7. Latest date: Fri 27 Nov. W5 needs the throwaway 
 
 ## 3. Definition of done
 
-- [ ] `cd app && npm run typecheck && npm run lint && npm test -- --coverage` all pass and coverage thresholds hold for `src/core`.
-- [ ] `grep -rn "@forge" app/src/core` prints nothing.
-- [ ] At least 10 of 14 fixtures pass all eight golden checks; `F14` (unknown node) passes.
-- [ ] Property tests print at least 1,000 runs for P1 and P2.
-- [ ] Every P0 and P1 edge-case ID in groups A and B appears in a test title: `grep -rhoE "E-[AB][0-9]{2}" app/test | sort -u` lists them.
-- [ ] `spikes/results.md` has W3, W5 and W6 blocks (or the late-spike dates from `spikes.md`, section 11, are written).
-- [ ] Tag `phase-2-done` exists on `main`.
+- [x] `cd app && npm run typecheck && npm run lint && npm test -- --coverage` all pass and coverage thresholds hold for `src/core`.
+- [x] `grep -rn "@forge" app/src/core` prints nothing.
+- [x] At least 10 of 14 fixtures pass all eight golden checks; `F14` (unknown node) passes.
+- [x] Property tests print at least 1,000 runs for P1 and P2.
+- [x] Every P0 and P1 edge-case ID in groups A and B appears in a test title: `grep -rhoE "E-[AB][0-9]{2}" app/test | sort -u` lists them.
+- [x] `spikes/results.md` has W3, W5 and W6 blocks (or the late-spike dates from `spikes.md`, section 11, are written).
+- [ ] Tag `phase-2-done` exists on `development`.
 
 ---
 

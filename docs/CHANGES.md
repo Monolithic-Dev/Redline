@@ -19,6 +19,7 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Status: Phase 2 Done (Slice A: Document Engine)
 - Fixtures passing: 14 of 14 golden fixtures
 - Document Engine: Pure ADF core implemented in `app/src/core/adf/` (canonical, known, blocks, plain, readview, resolve, apply, markdown, diff, preserve, risk, patches, merge).
+- Preserve & Word-level diff: Refined `computeRemovedPct` using block pairing (`diffArrays`) and intra-block word diffs (`diffWordsWithSpace`) per adf-engine.md section 9.
 - Property Tests: 1,000+ runs passing for lossless diff (P1) and valid ADF invariants (P2).
 - Edge Case Coverage: E-A01 to E-A06, E-A09 to E-A12, E-A15, E-A16, E-B10, E-D04, E-D05 verified.
 - Security & Invariants: Zero `@forge` imports in `src/core`, zero egress, structural sharing, fail-closed anchor resolution.
