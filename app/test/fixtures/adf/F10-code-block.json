@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Here is the implementation sample in TypeScript:" }
+      ]
+    },
+    {
+      "type": "codeBlock",
+      "attrs": { "language": "typescript" },
+      "content": [
+        {
+          "type": "text",
+          "text": "export function calculateTotal(items: number[]): number {\n  return items.reduce((a, b) => a + b, 0);\n}"
+        }
+      ]
+    }
+  ]
+}

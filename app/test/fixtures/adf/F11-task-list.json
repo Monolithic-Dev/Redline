@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Implementation checklist:" }
+      ]
+    },
+    {
+      "type": "taskList",
+      "attrs": { "localId": "task-list-01" },
+      "content": [
+        {
+          "type": "taskItem",
+          "attrs": { "localId": "task-01", "state": "DONE" },
+          "content": [
+            { "type": "text", "text": "Define contract and error codes" }
+          ]
+        },
+        {
+          "type": "taskItem",
+          "attrs": { "localId": "task-02", "state": "TODO" },
+          "content": [
+            { "type": "text", "text": "Implement pure document engine" }
+          ]
+        },
+        {
+          "type": "taskItem",
+          "attrs": { "localId": "task-03", "state": "TODO" },
+          "content": [
+            { "type": "text", "text": "Validate 14 golden fixtures" }
+          ]
+        }
+      ]
+    }
+  ]
+}
