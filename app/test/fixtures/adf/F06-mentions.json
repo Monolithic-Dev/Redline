@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Please assign this to " },
+        {
+          "type": "mention",
+          "attrs": {
+            "id": "712020:abc-123",
+            "text": "@rk",
+            "userType": "DEFAULT",
+            "accessLevel": "CONTAINER"
+          }
+        },
+        { "type": "text", "text": " and notify " },
+        {
+          "type": "mention",
+          "attrs": {
+            "id": "712020:def-456",
+            "text": "@colleague",
+            "userType": "DEFAULT",
+            "accessLevel": "SITE"
+          }
+        },
+        { "type": "text", "text": " immediately." }
+      ]
+    }
+  ]
+}
