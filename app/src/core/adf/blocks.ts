@@ -19,7 +19,7 @@ export function makeBlockRef(index: number, node: AdfNode): string {
 
 export function parseBlockRef(ref: string): { index: number; fp: string } | null {
   const match = /^b(\d+)-([0-9a-f]{8})$/.exec(ref);
-  if (!match) return null;
+  if (!match || !match[1] || !match[2]) return null;
   return {
     index: parseInt(match[1], 10),
     fp: match[2],
