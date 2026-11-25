@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "heading",
+      "attrs": { "level": 1 },
+      "content": [
+        { "type": "text", "text": "Document Title Level 1" }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Here is normal text with " },
+        { "type": "text", "text": "bold words", "marks": [{ "type": "strong" }] },
+        { "type": "text", "text": " and " },
+        { "type": "text", "text": "italic words", "marks": [{ "type": "em" }] },
+        { "type": "text", "text": ", along with " },
+        { "type": "text", "text": "inline code", "marks": [{ "type": "code" }] },
+        { "type": "text", "text": ", " },
+        { "type": "text", "text": "strikethrough text", "marks": [{ "type": "strike" }] },
+        { "type": "text", "text": ", and a " },
+        {
+          "type": "text",
+          "text": "useful link",
+          "marks": [{ "type": "link", "attrs": { "href": "https://example.com" } }]
+        },
+        { "type": "text", "text": "." }
+      ]
+    },
+    {
+      "type": "heading",
+      "attrs": { "level": 2 },
+      "content": [
+        { "type": "text", "text": "Section Heading Level 2" }
+      ]
+    }
+  ]
+}
