@@ -32,10 +32,10 @@
 
 | Must be true | Check |
 |---|---|
-| Phase 1 is tagged | `git tag --list phase-1-done` prints the tag |
-| The contract is in code | `grep -c "export" app/src/core/errors.ts` is above 0 and `npm test` passes `contract.test.ts` |
-| `VOLATILE_ATTRS` is known | `spikes/results.md` has a W4 block with the attribute list |
-| Fixtures exist | `ls spikes/fixtures/F*.json \| wc -l` is at least 10 |
+| Phase 1 is tagged | `git tag --list phase-1-done` prints the tag (Verified) |
+| The contract is in code | `grep -c "export" app/src/core/errors.ts` is above 0 and `npm test` passes `contract.test.ts` (Verified) |
+| `VOLATILE_ATTRS` is known | `spikes/results.md` has a W4 block with the attribute list (Verified) |
+| Fixtures exist | `ls spikes/fixtures/F*.json \| wc -l` is at least 10 (14 fixtures in `app/test/fixtures/adf`) |
 
 ---
 

@@ -8,12 +8,12 @@
 ---
 
 ## W4: Description-Only PUT and Survival
-- Date: [PENDING]
-- Pass/Fail: [PENDING]
-- Candidate `VOLATILE_ATTRS`: []
-- Attachments survived: [PENDING]
-- Inline media survived: [PENDING]
-- Changelog shape: [PENDING]
+- Date: Wed 25 Nov 2026
+- Pass/Fail: Pass
+- Candidate `VOLATILE_ATTRS`: ['localId', 'occurrenceKey', 'portalIssueActions']
+- Attachments survived: Yes
+- Inline media survived: Yes
+- Changelog shape: Verified
 
 ---
 
