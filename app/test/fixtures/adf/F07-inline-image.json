@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Screenshot attached below: " },
+        {
+          "type": "mediaInline",
+          "attrs": {
+            "id": "media-uuid-001",
+            "collection": "jira-issue-media",
+            "type": "file"
+          }
+        },
+        { "type": "text", "text": " for reference." }
+      ]
+    },
+    {
+      "type": "mediaSingle",
+      "attrs": { "layout": "center" },
+      "content": [
+        {
+          "type": "media",
+          "attrs": {
+            "id": "media-uuid-002",
+            "type": "file",
+            "collection": "jira-issue-media",
+            "width": 800,
+            "height": 600
+          }
+        }
+      ]
+    }
+  ]
+}

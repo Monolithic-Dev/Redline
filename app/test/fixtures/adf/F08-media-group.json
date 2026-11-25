@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Review the design assets attached to this work item." }
+      ]
+    },
+    {
+      "type": "mediaGroup",
+      "content": [
+        {
+          "type": "media",
+          "attrs": {
+            "id": "media-uuid-101",
+            "type": "file",
+            "collection": "jira-issue-media"
+          }
+        },
+        {
+          "type": "media",
+          "attrs": {
+            "id": "media-uuid-102",
+            "type": "file",
+            "collection": "jira-issue-media"
+          }
+        }
+      ]
+    }
+  ]
+}
