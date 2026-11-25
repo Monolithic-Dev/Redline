@@ -101,15 +101,29 @@ export class RedlineError extends Error {
 
   constructor(
     code: ErrorCode,
-    message?: string,
+    messageOrDetails?: string | Record<string, unknown>,
     options?: { details?: Record<string, unknown>; retryAfterSec?: number },
   ) {
+    let msg: string | undefined;
+    let details: Record<string, unknown> | undefined;
+    let retryAfterSec: number | undefined;
+
+    if (typeof messageOrDetails === 'object' && messageOrDetails !== null) {
+      details = messageOrDetails;
+      msg = typeof messageOrDetails.message === 'string' ? messageOrDetails.message : undefined;
+      retryAfterSec = options?.retryAfterSec;
+    } else {
+      msg = messageOrDetails;
+      details = options?.details;
+      retryAfterSec = options?.retryAfterSec;
+    }
+
     const meta = ERROR_META[code];
-    super(message || meta?.defaultHint || code);
+    super(msg || meta?.defaultHint || code);
     this.name = 'RedlineError';
     this.code = code;
-    this.details = options?.details;
-    this.retryAfterSec = options?.retryAfterSec;
+    this.details = details;
+    this.retryAfterSec = retryAfterSec;
   }
 }
 
