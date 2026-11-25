@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "type": "doc",
+  "content": [
+    {
+      "type": "paragraph",
+      "content": [
+        { "type": "text", "text": "Check out this documentation: " },
+        {
+          "type": "inlineCard",
+          "attrs": { "url": "https://developer.atlassian.com/platform/forge/" }
+        },
+        { "type": "text", "text": " " },
+        {
+          "type": "emoji",
+          "attrs": {
+            "shortName": ":rocket:",
+            "id": "1f680",
+            "text": "🚀"
+          }
+        },
+        { "type": "text", "text": " Great work team!" }
+      ]
+    }
+  ]
+}
