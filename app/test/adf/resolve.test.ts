@@ -205,4 +205,90 @@ describe('anchor resolution (T-A04)', () => {
     });
     expect(resolved.kind).toBe('delete');
   });
+
+  it('resolves summary set/replace_text, priority, labels, insert_block_after variants, and boundary errors', () => {
+    // summary set valid & invalid
+    expect(resolveOp(baseState, { field: 'summary', op: 'set', value: 'New title' })).toEqual({
+      kind: 'set',
+      field: 'summary',
+      value: 'New title',
+    });
+    expect(() => resolveOp(baseState, { field: 'summary', op: 'set', value: '' })).toThrowError();
+    expect(() => resolveOp(baseState, { field: 'summary', op: 'set', value: 'bad\ntitle' })).toThrowError();
+
+    // summary replace_text valid, ambiguous, not found, empty result
+    const sumState: FieldSet = { ...baseState, summary: 'foo and foo' };
+    expect(() =>
+      resolveOp(sumState, { field: 'summary', op: 'replace_text', find: 'foo', replace: 'bar' })
+    ).toThrowError();
+    expect(() =>
+      resolveOp(baseState, { field: 'summary', op: 'replace_text', find: 'missing', replace: 'bar' })
+    ).toThrowError();
+    expect(
+      resolveOp(baseState, { field: 'summary', op: 'replace_text', find: 'Original', replace: 'Updated' })
+    ).toEqual({ kind: 'summary-text', start: 0, end: 8, replace: 'Updated' });
+
+    // priority & labels
+    expect(resolveOp(baseState, { field: 'priority', op: 'set', value: 'High' })).toEqual({
+      kind: 'set',
+      field: 'priority',
+      value: 'High',
+    });
+    expect(resolveOp(baseState, { field: 'labels', op: 'add', value: 'urgent' })).toEqual({
+      kind: 'label',
+      add: true,
+      value: 'urgent',
+    });
+    expect(() => resolveOp(baseState, { field: 'labels', op: 'add', value: 'bad space' })).toThrowError();
+
+    // insert_block_after with position start/end, afterText, afterBlockRef, and converted markdown nodes
+    const insEnd = resolveOp(baseState, {
+      field: 'description',
+      op: 'insert_block_after',
+      position: 'end',
+      markdown: '## Added section\n- item 1',
+    });
+    expect(insEnd.kind).toBe('insert');
+    if (insEnd.kind === 'insert') {
+      expect(insEnd.at).toBe(2);
+      expect(insEnd.nodes.length).toBe(2);
+    }
+
+    const b0Ref = makeBlockRef(0, baseDoc.content[0]!);
+    const insRef = resolveOp(baseState, {
+      field: 'description',
+      op: 'insert_block_after',
+      afterBlockRef: b0Ref,
+      markdown: 'After block 0',
+    });
+    expect(insRef).toMatchObject({ kind: 'insert', at: 1 });
+
+    const insText = resolveOp(baseState, {
+      field: 'description',
+      op: 'insert_block_after',
+      afterText: 'for assistance.',
+      markdown: 'After text',
+    });
+    expect(insText).toMatchObject({ kind: 'insert', at: 2 });
+
+    expect(() =>
+      resolveOp(baseState, {
+        field: 'description',
+        op: 'insert_block_after',
+        afterBlockRef: 'b0-00000000',
+        markdown: 'x',
+      })
+    ).toThrowError();
+
+    // delete_block by blockText & stale blockRef
+    expect(
+      resolveOp(baseState, { field: 'description', op: 'delete_block', blockText: 'for assistance.' })
+    ).toEqual({ kind: 'delete', top: 1 });
+    expect(() =>
+      resolveOp(baseState, { field: 'description', op: 'delete_block', blockRef: 'b99-00000000' })
+    ).toThrowError();
+    expect(() =>
+      resolveOp(baseState, { field: 'description', op: 'delete_block' })
+    ).toThrowError();
+  });
 });
