@@ -1,0 +1,95 @@
+import { describe, expect, it } from 'vitest';
+import { keys } from '../../src/core/keys.js';
+import { propose } from '../../src/core/service/propose.js';
+import { view, viewList } from '../../src/core/service/view.js';
+import type { Changeset } from '../../src/core/types.js';
+import { actorOf, makeTestEnv, proposeInput } from '../support/builders.js';
+
+describe('view service (T-B03)', () => {
+  it('builds live view for proposed changesets with blockers when self-merge is off', async () => {
+    const env = makeTestEnv();
+    await env.store.set(keys.cfg('SW'), {
+      schema: 1,
+      projectKey: 'SW',
+      reviewMode: 'review_all',
+      allowSelfMerge: false,
+      safetyNetEnabled: false,
+      damageRemovedPct: 30,
+      retentionDays: 90,
+      updatedAt: env.clock.now().toISOString(),
+      scan: {},
+    });
+
+    const pRes = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ requestId: 'view-1' })
+    );
+
+    const cs = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const issue = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+
+    // Proposer cannot self-merge
+    const selfView = await view(env.depsFor('user-1'), actorOf('user-1'), cs, issue, true);
+    expect(selfView.actions.canMerge).toBe(false);
+    expect(selfView.actions.canWithdraw).toBe(true);
+    expect(selfView.actions.blockers.some((b) => b.includes('self-merge'))).toBe(true);
+
+    // Another editor can merge
+    const otherView = await view(env.depsFor('user-2'), actorOf('user-2'), cs, issue, true);
+    expect(otherView.actions.canMerge).toBe(true);
+    expect(otherView.actions.canWithdraw).toBe(false);
+  });
+
+  it('builds stored view with revertPreview for merged changesets and sorts viewList newest first', async () => {
+    const env = makeTestEnv();
+    const p1 = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ agent: 'A1', requestId: 'v-list-1' })
+    );
+    env.clock.advance(10);
+    const p2 = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({
+        agent: 'A2',
+        requestId: 'v-list-2',
+        changes: [{ field: 'labels', op: 'add', value: 'v2' }],
+      })
+    );
+
+    const cs1 = (await env.store.get<Changeset>(keys.cs('10012', p1.changesetId)))!;
+    const cs2 = (await env.store.get<Changeset>(keys.cs('10012', p2.changesetId)))!;
+    const rows = viewList([cs1, cs2]);
+    expect(rows.map((r) => r.id)).toEqual([cs2.id, cs1.id]);
+
+    // Simulate merged record view
+    const issue = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const mergedCs: Changeset = {
+      ...cs1,
+      status: 'merged',
+      merge: {
+        by: actorOf('user-1'),
+        at: env.clock.now().toISOString(),
+        auto: false,
+        partial: false,
+        appliedOps: [0],
+        skippedOps: [],
+        resultTokens: { description: 'tok' },
+        risk: cs1.risk,
+        preserve: cs1.preserve,
+        verification: { ok: true, normalizedByJira: false, interleaved: false, checkedAt: env.clock.now().toISOString() },
+        patches: { labels: { added: ['v2'], removed: [] } },
+      },
+    };
+    const mv = await view(env.depsFor('user-1'), actorOf('user-1'), mergedCs, issue, true);
+    expect(mv.actions.canRevert).toBe(true);
+    expect(mv.actions.canMerge).toBe(false);
+    expect(mv.revertPreview).toBeDefined();
+    expect(mv.revertPreview?.patchStates).toEqual([]);
+  });
+});
