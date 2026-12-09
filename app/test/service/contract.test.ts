@@ -3,6 +3,7 @@ import * as limits from '../../src/core/limits';
 import { CONTRACT_VERSION, SCHEMA } from '../../src/core/version';
 import { ERROR_META } from '../../src/core/errors';
 import { KEY_FAMILIES } from '../../src/core/keys';
+import { ALL_22_RESOLVERS, registeredNames } from '../../src/resolvers/index';
 import type { ChangesetStatus, RiskReasonCode, Change } from '../../src/core/types';
 
 describe('contract', () => {
@@ -60,5 +61,11 @@ describe('contract', () => {
     expect(limits.HIGH_REMOVED_PCT).toBe(30);
     expect(limits.MEDIUM_REMOVED_PCT).toBe(10);
     expect(limits.MEDIUM_BLOCKS_TOUCHED).toBe(3);
+
+    expect(ALL_22_RESOLVERS.length).toBe(22);
+    expect(registeredNames.length).toBe(9);
+    for (const r of registeredNames) {
+      expect(ALL_22_RESOLVERS).toContain(r);
+    }
   });
 });

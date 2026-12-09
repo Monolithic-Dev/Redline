@@ -23,3 +23,17 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Property Tests: 1,000+ runs passing for lossless diff (P1) and valid ADF invariants (P2).
 - Edge Case Coverage: E-A01 to E-A06, E-A09 to E-A12, E-A15, E-A16, E-B10, E-D04, E-D05 verified.
 - Security & Invariants: Zero `@forge` imports in `src/core`, zero egress, structural sharing, fail-closed anchor resolution.
+
+---
+
+## Phase 3 Transition (Gate G2)
+- Date: Wed 9 Dec 2026
+- Status: Phase 3 Core, Adapters & Core Resolvers Implemented (Slice B)
+- Interleaving Harness: `520` distinct schedules executed (`silent_overwrites=0`, `flagged=42`).
+- Idempotency Suite: All 14 idempotency scenarios passing (`test/idempotency/` + `test/service/revert.test.ts`).
+- Revert Property Tests: `P4` (`1000` runs) and `P5` (`1000` runs) passing.
+- Test & Coverage Verification: `39` test files, `266` passing tests (`1` deferred `T-E05` skip), `90.33%` lines, `96.71%` functions, `76.42%` branches.
+- SDK & Adapter Findings: `@forge/kvs` SDK confirms `ttl: { value: number, unit: 'SECONDS' }` object shape and `FAIL_IF_EXISTS` throwing `ForgeKvsAPIError` (`409` / `KEY_ALREADY_EXISTS`); applied in `ForgeKvsStore` and `ForgeJira`.
+- Core Resolvers: 9 of 22 resolvers registered behind `guard` with strict `zod` schemas and `context.accountId` identity; `0` `@forge/*` imports in `src/core/`.
+- Note: Automated test & CI suite passes offline via `MemoryStore`/`FakeJira` and mocked `@forge/*` unit tests; interactive Jira Cloud `forge tunnel` verification on `SW-12` awaits site deployment by Rk.
+- Build Choice: Full (`FEATURES_FULL`). Marketplace: no.
