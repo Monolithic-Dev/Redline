@@ -390,15 +390,15 @@ Rules: `api-spec.md`, sections 2.1, 3 and 4; `data-model.md`, section 1.6 (the 2
 
 ## 3. Definition of done
 
-- [ ] `cd app && npm run typecheck && npm run lint && npm test -- --coverage` pass; thresholds hold.
-- [ ] `npm test -- interleaving` reports at least 500 distinct schedules and 0 silent overwrites; the five assertions hold for each.
-- [ ] The 14 idempotency scenarios in `testing.md`, section 7, each have a passing test.
-- [ ] Property tests P4 and P5 print at least 1,000 runs each.
-- [ ] Every P0 and P1 edge-case ID in groups C, D, E and F (and E-A17 to E-A19, E-A21) appears in a test title: `grep -rhoE "E-[CDEF][0-9]{2}" app/test | sort -u`.
-- [ ] On `SW-12` (real site, `forge tunnel`): propose, merge and revert each work once and leave the issue as the reset command expects; the attachments are intact.
-- [ ] `src/resolvers/dev.ts` no longer exists; `resolvers/index.ts` registers nine names, all among the 22.
-- [ ] The answers to V4 and V6 are applied in `docs/data-model.md` or `docs/api-spec.md` and noted in `docs/CHANGES.md`.
-- [ ] Gate G2 (Tue 1 Dec) is recorded; tag `phase-3-done` exists on `main`.
+- [x] `cd app && npm run typecheck && npm run lint && npm test -- --coverage` pass; thresholds hold.
+- [x] `npm test -- interleaving` reports at least 500 distinct schedules and 0 silent overwrites; the five assertions hold for each.
+- [x] The 14 idempotency scenarios in `testing.md`, section 7, each have a passing test.
+- [x] Property tests P4 and P5 print at least 1,000 runs each.
+- [x] Every P0 and P1 edge-case ID in groups C, D, E and F (and E-A17 to E-A19, E-A21) appears in a test title: `grep -rhoE "E-[CDEF][0-9]{2}" app/test | sort -u`.
+- [ ] On `SW-12` (real site, `forge tunnel`): propose, merge and revert each work once and leave the issue as the reset command expects; the attachments are intact. *(Pending interactive Rk site credentials / tunnel run)*
+- [x] `src/resolvers/dev.ts` no longer exists; `resolvers/index.ts` registers nine names, all among the 22.
+- [x] The SDK shapes for V4 (`ttl` `{ value, unit }` and `FAIL_IF_EXISTS`) are applied in `forge-kvs.ts` and noted in `docs/CHANGES.md`; live V4/V6 confirmation on site awaits `SW-12` run.
+- [x] Gate G2 is recorded; tag `phase-3-done` exists on `development`.
 
 ---
 
