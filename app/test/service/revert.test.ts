@@ -270,4 +270,189 @@ describe('revert service (T-B05)', () => {
     expect(after?.status).toBe('merged');
     expect(after?.events[after.events.length - 1]?.type).toBe('failed');
   });
+
+  it('handles protected-issue revert version recording, summary/priority conflicts, INTERLEAVED, 429, STALE_VIEW, timeout, E-D04, E-D05', async () => {
+    const env = makeTestEnv();
+    await env.store.set(keys.prot('10012'), {
+      issueId: '10012',
+      issueKey: 'SW-12',
+      projectKey: 'SW',
+      source: 'button',
+      by: actorOf('user-1'),
+      protectedAt: env.clock.now().toISOString(),
+      lastScanAt: null,
+    });
+
+    const pRes = await propose(env.depsFor('user-1'), actorOf('user-1'), 'rovo', {
+      issueKey: 'SW-12',
+      rationale: 'Multi-field for revert coverage',
+      changesJson: JSON.stringify([
+        { field: 'description', op: 'delete_block', blockText: 'Workaround: use Chrome until this is fixed.' },
+        { field: 'summary', op: 'set', value: 'Updated Title' },
+        { field: 'priority', op: 'set', value: 'High' },
+      ]),
+      requestId: 'rev-cov-1',
+    });
+
+    const cs1 = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const i1 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v1 = await view(env.depsFor('user-1'), actorOf('user-1'), cs1, i1, true);
+    await merge(env.depsFor('user-1'), actorOf('user-1'), {
+      changesetId: pRes.changesetId,
+      expectedCurrentTokens: v1.currentTokens,
+      expectedResultTokens: v1.resultTokens,
+    });
+
+    // Colleague edits summary & priority & deletes remaining neighbours -> summary/priority conflict + E-D04 approximate
+    env.jira.editAsColleague('SW-12', 'user-2', {
+      summary: 'Colleague Title Override',
+      priority: 'Lowest',
+      description: docOf(['Completely different remaining block']),
+    });
+
+    const cs2 = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const i2 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v2 = await view(env.depsFor('user-1'), actorOf('user-1'), cs2, i2, true);
+    expect(v2.revertPreview?.patchStates[0]?.state).toBe('approximate');
+
+    // STALE_VIEW check on expectedCurrentTokens
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: { summary: 'badtoken' },
+        expectedResultTokens: {},
+      })
+    ).rejects.toMatchObject({ code: 'STALE_VIEW' });
+
+    // summary and priority conflict without resolution
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v2.currentTokens,
+        expectedResultTokens: {},
+      })
+    ).rejects.toMatchObject({
+      code: 'CONFLICT',
+      details: {
+        ops: expect.arrayContaining([
+          expect.objectContaining({ key: 'summary' }),
+          expect.objectContaining({ key: 'priority' }),
+        ]),
+      },
+    });
+
+    // INTERLEAVED on revert pre-write check
+    env.jira.setHooks({
+      beforePreWriteCheck: () => {
+        env.jira.editAsColleague('SW-12', 'user-2', { labelsAdd: ['interleave'] });
+      },
+    });
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v2.currentTokens,
+        expectedResultTokens: {},
+        resolutions: { summary: 'keep-current', priority: 'force-revert' },
+      })
+    ).rejects.toMatchObject({ code: 'INTERLEAVED' });
+    env.jira.clearHooks();
+
+    // Refresh tokens after labels edit
+    const i3 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v3 = await view(env.depsFor('user-1'), actorOf('user-1'), cs2, i3, true);
+
+    // 429 RATE_LIMITED during revert
+    env.jira.failNext('putFields', { status: 429, retryAfterSec: 4 });
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v3.currentTokens,
+        expectedResultTokens: {},
+        resolutions: { summary: 'keep-current', priority: 'force-revert' },
+      })
+    ).rejects.toMatchObject({ code: 'RATE_LIMITED' });
+
+    // Timeout during revert readback (not applied) -> JIRA_WRITE_FAILED, stays merged
+    env.jira.failNext('putFields', { status: 'timeout', applied: false });
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v3.currentTokens,
+        expectedResultTokens: {},
+        resolutions: { summary: 'keep-current', priority: 'force-revert' },
+      })
+    ).rejects.toMatchObject({ code: 'JIRA_WRITE_FAILED' });
+
+    // Successful revert writes protected version record
+    const revOk = await revert(env.depsFor('user-1'), actorOf('user-1'), {
+      changesetId: pRes.changesetId,
+      expectedCurrentTokens: v3.currentTokens,
+      expectedResultTokens: {},
+      resolutions: { summary: 'keep-current', priority: 'force-revert' },
+    });
+    expect(revOk.changeset.status).toBe('reverted');
+    expect(revOk.partial).toBe(true);
+    expect(env.jira.getStoredIssue('SW-12')?.priority).toBe('Medium');
+    expect(env.jira.getStoredIssue('SW-12')?.summary).toBe('Colleague Title Override');
+
+    const vers = await env.store.list(keys.prefix('ver', '10012'));
+    expect(vers.items.length).toBe(2); // merge + revert
+  });
+
+  it('E-D05 Someone already restored the old text by hand, plus STALE_VIEW on resultTokens and summary force-revert', async () => {
+    const env = makeTestEnv();
+    const pRes = await propose(env.depsFor('user-1'), actorOf('user-1'), 'rovo', {
+      issueKey: 'SW-12',
+      rationale: 'E-D05 already undone',
+      changesJson: JSON.stringify([
+        { field: 'summary', op: 'set', value: 'Temp Summary' },
+      ]),
+      requestId: 'ed05-rev',
+    });
+
+    const cs1 = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const i1 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v1 = await view(env.depsFor('user-1'), actorOf('user-1'), cs1, i1, true);
+    await merge(env.depsFor('user-1'), actorOf('user-1'), {
+      changesetId: pRes.changesetId,
+      expectedCurrentTokens: v1.currentTokens,
+      expectedResultTokens: v1.resultTokens,
+    });
+
+    // Someone manually restores old summary
+    env.jira.editAsColleague('SW-12', 'user-2', { summary: 'Checkout fails on Safari' });
+    const cs2 = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const i2 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v2 = await view(env.depsFor('user-1'), actorOf('user-1'), cs2, i2, true);
+
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v2.currentTokens,
+        expectedResultTokens: {},
+      })
+    ).rejects.toMatchObject({ code: 'ALREADY_APPLIED' });
+
+    // Test STALE_VIEW on expectedResultTokens when reverting a live change
+    env.jira.editAsColleague('SW-12', 'user-2', { summary: 'Colleague Other Summary' });
+    const i3 = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+    const v3 = await view(env.depsFor('user-1'), actorOf('user-1'), cs2, i3, true);
+    await expect(
+      revert(env.depsFor('user-1'), actorOf('user-1'), {
+        changesetId: pRes.changesetId,
+        expectedCurrentTokens: v3.currentTokens,
+        expectedResultTokens: { summary: 'stale-result-token' },
+        resolutions: { summary: 'force-revert' },
+      })
+    ).rejects.toMatchObject({ code: 'STALE_VIEW' });
+
+    const okForce = await revert(env.depsFor('user-1'), actorOf('user-1'), {
+      changesetId: pRes.changesetId,
+      expectedCurrentTokens: v3.currentTokens,
+      expectedResultTokens: {},
+      resolutions: { summary: 'force-revert' },
+    });
+    expect(okForce.changeset.status).toBe('reverted');
+    expect(env.jira.getStoredIssue('SW-12')?.summary).toBe('Checkout fails on Safari');
+  });
 });

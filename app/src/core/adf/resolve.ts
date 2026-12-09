@@ -2,6 +2,7 @@ import { RedlineError } from '../errors.js';
 import { MAX_FIND_CHARS, MAX_MARKDOWN_CHARS, MAX_REPLACE_CHARS } from '../limits.js';
 import type { AdfDoc, AdfNode, Change, FieldSet } from '../types.js';
 import { blocksOf, fp8, parseBlockRef } from './blocks.js';
+import { markdownToAdf } from './markdown.js';
 import { leavesOf, plainOf, runsOf } from './plain.js';
 
 export type Resolved =
@@ -311,7 +312,7 @@ export function resolveOp(state: FieldSet, change: Change, opIndex = 0): Resolve
         return {
           kind: 'insert',
           at: atIndex,
-          nodes: [], // populated during apply
+          nodes: markdownToAdf(change.markdown, opIndex),
         };
       }
 
