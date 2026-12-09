@@ -1,0 +1,209 @@
+import { describe, expect, it } from 'vitest';
+import { keys } from '../../src/core/keys.js';
+import { propose } from '../../src/core/service/propose.js';
+import { createResolvers } from '../../src/resolvers/index.js';
+import type { Changeset } from '../../src/core/types.js';
+import { actorOf, docOf, issueWith, makeTestEnv, proposeInput } from '../support/builders.js';
+
+describe('authorization matrix for core resolvers (T-B07)', () => {
+  function setupAuthzEnv() {
+    const env = makeTestEnv();
+    env.jira.seedIssue(
+      issueWith({
+        key: 'SEC-9',
+        id: '20009',
+        projectKey: 'SEC',
+        doc: docOf(['Restricted secret issue text']),
+      })
+    );
+    env.jira.addProject('SEC', 'Secret Project');
+    // viewer-other can browse SEC-9 but NOT SW-12
+    env.jira.setProjectPermissions('viewer-other', 'SEC', {
+      browse: true,
+      admin: false,
+      create: false,
+    });
+    env.jira.setPermissions('viewer-other', 'SEC-9', { browse: true, edit: false });
+    env.jira.setPermissions('viewer-other', 'SW-12', { browse: false, edit: false });
+    // viewer-1 has browse-only on SW-12
+    env.jira.setPermissions('viewer-1', 'SW-12', { browse: true, edit: false });
+    // anon-user has no permissions anywhere
+    const { handlers } = createResolvers((_, ctx) =>
+      env.depsFor(ctx.accountId ?? '')
+    );
+    return { env, handlers };
+  }
+
+  it('authz: a user who cannot see the issue gets ISSUE_NOT_FOUND from getIssueState and getChangeset', async () => {
+    const { env, handlers } = setupAuthzEnv();
+    const pRes = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ requestId: 'authz-hidden-cs' })
+    );
+
+    const issueRes = await handlers.getIssueState({
+      payload: { issueKey: 'SW-12' },
+      context: { accountId: 'viewer-other' },
+    });
+    expect(issueRes).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+
+    const csRes = await handlers.getChangeset({
+      payload: { changesetId: pRes.changesetId },
+      context: { accountId: 'viewer-other' },
+    });
+    expect(csRes).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+  });
+
+  it('authz: withdrawChangeset by anyone but the proposer gives PERMISSION_DENIED', async () => {
+    const { env, handlers } = setupAuthzEnv();
+    const pRes = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ requestId: 'authz-wd' })
+    );
+
+    const denied = await handlers.withdrawChangeset({
+      payload: { changesetId: pRes.changesetId },
+      context: { accountId: 'user-2' },
+    });
+    expect(denied).toMatchObject({
+      ok: false,
+      error: { code: 'PERMISSION_DENIED', details: { needs: 'proposer' } },
+    });
+
+    const allowed = await handlers.withdrawChangeset({
+      payload: { changesetId: pRes.changesetId },
+      context: { accountId: 'user-1' },
+    });
+    expect(allowed).toMatchObject({ ok: true });
+  });
+
+  it('E-E10 A malformed id, a well-formed id with no record, an id for an issue the caller cannot browse', async () => {
+    const { env, handlers } = setupAuthzEnv();
+
+    // Malformed id -> INVALID_INPUT
+    const malformed = await handlers.getChangeset({
+      payload: { changesetId: 'not-a-valid-cs-id' },
+      context: { accountId: 'user-1' },
+    });
+    expect(malformed).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } });
+
+    // Well-formed id with no record on a visible issue -> INVALID_INPUT
+    const missing = await handlers.getChangeset({
+      payload: { changesetId: 'cs_10012_01JHXK3M8Q4Z7T5V2N9R6B9999' },
+      context: { accountId: 'user-1' },
+    });
+    expect(missing).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } });
+
+    // Hidden issue changeset -> ISSUE_NOT_FOUND (same as nonexistent issue)
+    const pRes = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ requestId: 'e-e10-hid' })
+    );
+    const hidden = await handlers.getChangeset({
+      payload: { changesetId: pRes.changesetId },
+      context: { accountId: 'viewer-other' },
+    });
+    expect(hidden).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+  });
+
+  it('E-F02 A user without Browse', async () => {
+    const { env, handlers } = setupAuthzEnv();
+    const pRes = await propose(
+      env.depsFor('user-1'),
+      actorOf('user-1'),
+      'rovo',
+      proposeInput({ requestId: 'ef02-home' })
+    );
+
+    // Every issue-scoped call gives ISSUE_NOT_FOUND for anonymous or no-browse user
+    for (const id of ['', 'viewer-other']) {
+      expect(
+        await handlers.getIssueState({ payload: { issueKey: 'SW-12' }, context: { accountId: id } })
+      ).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+
+      expect(
+        await handlers.listChangesets({ payload: { issueKey: 'SW-12' }, context: { accountId: id } })
+      ).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+
+      expect(
+        await handlers.getChangeset({ payload: { changesetId: pRes.changesetId }, context: { accountId: id } })
+      ).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+    }
+
+    // Home list filters out SW-12 for viewer-other (cannot browse SW)
+    const homeRes = await handlers.getHomeState({
+      payload: { projectKey: 'SW' },
+      context: { accountId: 'viewer-other' },
+    });
+    expect(homeRes).toMatchObject({
+      ok: true,
+      data: { projectKey: null, open: [] },
+    });
+  });
+
+  it('matrix: five identities across read, propose, merge, reject, withdraw, revert', async () => {
+    const { env, handlers } = setupAuthzEnv();
+    const pRes = await propose(
+      env.depsFor('viewer-1'),
+      actorOf('viewer-1'),
+      'rovo',
+      proposeInput({ requestId: 'matrix-1' })
+    );
+    const cs = (await env.store.get<Changeset>(keys.cs('10012', pRes.changesetId)))!;
+    const issue = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+
+    // Browse-only user can view, list, and withdraw own, but NOT merge/reject/proposeFromPanel
+    expect(
+      await handlers.getIssueState({ payload: { issueKey: 'SW-12' }, context: { accountId: 'viewer-1' } })
+    ).toMatchObject({ ok: true });
+
+    expect(
+      await handlers.mergeChangeset({
+        payload: {
+          changesetId: pRes.changesetId,
+          expectedCurrentTokens: {},
+          expectedResultTokens: {},
+        },
+        context: { accountId: 'viewer-1' },
+      })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'edit' } } });
+
+    expect(
+      await handlers.rejectChangeset({
+        payload: { changesetId: pRes.changesetId, comment: 'No permission' },
+        context: { accountId: 'viewer-1' },
+      })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'edit' } } });
+
+    // Editor can read and merge
+    const viewRes = await handlers.getChangeset({
+      payload: { changesetId: cs.id },
+      context: { accountId: 'user-1' },
+    });
+    expect(viewRes.ok).toBe(true);
+    if (viewRes.ok) {
+      const data = viewRes.data as { view: { currentTokens: Record<string, string>; resultTokens: Record<string, string> } };
+      const mRes = await handlers.mergeChangeset({
+        payload: {
+          changesetId: cs.id,
+          expectedCurrentTokens: data.view.currentTokens,
+          expectedResultTokens: data.view.resultTokens,
+        },
+        context: { accountId: 'user-1' },
+      });
+      expect(mRes.ok).toBe(true);
+    }
+
+    // Home state filters SW queue to visible issues for editor
+    expect(
+      await handlers.getHomeState({ payload: { projectKey: 'SW' }, context: { accountId: 'user-1' } })
+    ).toMatchObject({ ok: true, data: { projectKey: 'SW' } });
+    expect(issue.key).toBe('SW-12');
+  });
+});

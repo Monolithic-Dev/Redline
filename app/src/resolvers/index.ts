@@ -1,0 +1,76 @@
+import Resolver from '@forge/resolver';
+import { makeChangesetResolvers } from './changesets.js';
+import type { DepsFactory, GuardedHandler } from './guard.js';
+import { makeHomeResolvers } from './home.js';
+import { makeIssueResolvers } from './issue.js';
+
+export const ALL_22_RESOLVERS = [
+  'getHomeState',
+  'getIssueState',
+  'listChangesets',
+  'getChangeset',
+  'proposeFromPanel',
+  'mergeChangeset',
+  'rejectChangeset',
+  'withdrawChangeset',
+  'revertChangeset',
+  'createSample',
+  'protectIssue',
+  'unprotectIssue',
+  'listVersions',
+  'getVersionDiff',
+  'restoreVersion',
+  'dismissDamage',
+  'getSettings',
+  'saveSettings',
+  'exportHistory',
+  'purgeData',
+  'scanNow',
+  'getDiagnostics',
+] as const;
+
+export const registeredNames = [
+  'getHomeState',
+  'getIssueState',
+  'listChangesets',
+  'getChangeset',
+  'proposeFromPanel',
+  'mergeChangeset',
+  'rejectChangeset',
+  'withdrawChangeset',
+  'revertChangeset',
+] as const;
+
+export function createResolvers(depsFactory?: DepsFactory) {
+  const home = makeHomeResolvers(depsFactory);
+  const issue = makeIssueResolvers(depsFactory);
+  const changesets = makeChangesetResolvers(depsFactory);
+
+  const handlers: Record<(typeof registeredNames)[number], GuardedHandler<unknown>> = {
+    getHomeState: home.getHomeState,
+    getIssueState: issue.getIssueState,
+    listChangesets: changesets.listChangesets,
+    getChangeset: changesets.getChangeset,
+    proposeFromPanel: changesets.proposeFromPanel,
+    mergeChangeset: changesets.mergeChangeset,
+    rejectChangeset: changesets.rejectChangeset,
+    withdrawChangeset: changesets.withdrawChangeset,
+    revertChangeset: changesets.revertChangeset,
+  };
+
+  const r = new Resolver();
+  for (const name of registeredNames) {
+    r.define(name, async (req) => {
+      return handlers[name](req);
+    });
+  }
+
+  return {
+    resolver: r,
+    definitions: r.getDefinitions(),
+    registeredNames: [...registeredNames],
+    handlers,
+  };
+}
+
+export const resolver = createResolvers().definitions;
