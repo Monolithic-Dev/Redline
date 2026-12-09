@@ -87,6 +87,19 @@ export class FakeJira implements JiraPort {
   private nextIssueSeq = 10100;
   private nextChangelogSeq = 1;
   private phaseState: 'idle' | 'read' | 'written' = 'idle';
+  private inHook = false;
+
+  private async fireHook(point: HookPoint, key: string): Promise<void> {
+    if (this.inHook) return;
+    const fn = this.hooks[point];
+    if (!fn) return;
+    this.inHook = true;
+    try {
+      await fn(key);
+    } finally {
+      this.inHook = false;
+    }
+  }
 
   constructor(private readonly clock: Clock) {
     this.addProject('SW', 'Software');
@@ -341,14 +354,10 @@ export class FakeJira implements JiraPort {
 
         if (this.phaseState === 'written') {
           this.phaseState = 'idle';
-          if (this.hooks.afterReadBack) {
-            await this.hooks.afterReadBack(rec.key);
-          }
+          await this.fireHook('afterReadBack', rec.key);
         } else {
           this.phaseState = 'read';
-          if (this.hooks.afterRead) {
-            await this.hooks.afterRead(rec.key);
-          }
+          await this.fireHook('afterRead', rec.key);
         }
         return snap;
       },
@@ -361,9 +370,7 @@ export class FakeJira implements JiraPort {
           throwHttpError(fail.status, fail.messages, fail.retryAfterSec);
         }
         const rec = getRecordOrThrow(key);
-        if (this.hooks.beforePreWriteCheck) {
-          await this.hooks.beforePreWriteCheck(rec.key);
-        }
+        await this.fireHook('beforePreWriteCheck', rec.key);
         return rec.updated;
       },
 
@@ -383,9 +390,7 @@ export class FakeJira implements JiraPort {
           );
         }
 
-        if (this.hooks.afterPreWriteCheck) {
-          await this.hooks.afterPreWriteCheck(rec.key);
-        }
+        await this.fireHook('afterPreWriteCheck', rec.key);
 
         const fail = this.consumeFailure('putFields');
         if (fail) {
@@ -412,9 +417,7 @@ export class FakeJira implements JiraPort {
         this.applyWriteToRecord(rec, accountId, w);
         this.phaseState = 'written';
 
-        if (this.hooks.afterWrite) {
-          await this.hooks.afterWrite(rec.key);
-        }
+        await this.fireHook('afterWrite', rec.key);
       },
 
       getChangelogSince: async (key: string, sinceIso: string): Promise<ChangelogEntry[]> => {
