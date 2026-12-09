@@ -1,0 +1,244 @@
+import { diffFields } from '../adf/diff.js';
+import { planRevert } from '../adf/patches.js';
+import { displayLines } from '../adf/plain.js';
+import { preserveReport } from '../adf/preserve.js';
+import { assessRisk } from '../adf/risk.js';
+import type { ChangesetSummary, ChangesetView } from '../api.js';
+import type { Deps, IssueSnapshot } from '../ports.js';
+import type {
+  Actor,
+  AdfNode,
+  Changeset,
+  DiffBlock,
+  FieldDiff,
+  FieldName,
+  OpState,
+  Patches,
+} from '../types.js';
+import { readProjectConfig } from './authorize.js';
+import { issueToFieldSet, tokensForFieldSet } from './lock.js';
+import { planMerge } from './plan.js';
+import { summarize } from './summary.js';
+
+function touchedFieldsOf(cs: Changeset): FieldName[] {
+  const s = new Set<FieldName>(Object.keys(cs.baseTokens) as FieldName[]);
+  for (const op of cs.ops) s.add(op.field);
+  if (cs.restore) {
+    for (const f of cs.restore.fields) s.add(f);
+  }
+  return Array.from(s);
+}
+
+function diffFromPatches(patches: Patches): FieldDiff[] {
+  const diffs: FieldDiff[] = [];
+
+  if (patches.description && patches.description.length > 0) {
+    const blocks: DiffBlock[] = patches.description.map((p) => {
+      if (p.kind === 'insert') {
+        const afterNode = p.afterJson ? (JSON.parse(p.afterJson) as AdfNode) : undefined;
+        const afterLines = afterNode ? displayLines(afterNode) : [];
+        return {
+          kind: 'inserted',
+          blockType: afterNode?.type ?? 'paragraph',
+          lines: afterLines.map((l) => ({ op: 'ins', after: l })),
+        };
+      }
+      if (p.kind === 'delete') {
+        const beforeNode = p.beforeJson ? (JSON.parse(p.beforeJson) as AdfNode) : undefined;
+        const beforeLines = beforeNode ? displayLines(beforeNode) : [];
+        return {
+          kind: 'deleted',
+          blockType: beforeNode?.type ?? 'paragraph',
+          lines: beforeLines.map((l) => ({ op: 'del', before: l })),
+        };
+      }
+      const beforeNode = p.beforeJson ? (JSON.parse(p.beforeJson) as AdfNode) : undefined;
+      const afterNode = p.afterJson ? (JSON.parse(p.afterJson) as AdfNode) : undefined;
+      const beforeText = beforeNode ? displayLines(beforeNode).join('\n') : '';
+      const afterText = afterNode ? displayLines(afterNode).join('\n') : '';
+      return {
+        kind: 'changed',
+        blockType: afterNode?.type ?? beforeNode?.type ?? 'paragraph',
+        lines: [{ op: 'mod', before: beforeText, after: afterText }],
+      };
+    });
+    diffs.push({ field: 'description', blocks });
+  }
+
+  if (patches.summary) {
+    diffs.push({
+      field: 'summary',
+      before: patches.summary.before,
+      after: patches.summary.after,
+    });
+  }
+
+  if (patches.labels) {
+    diffs.push({
+      field: 'labels',
+      added: patches.labels.added,
+      removed: patches.labels.removed,
+    });
+  }
+
+  if (patches.priority) {
+    diffs.push({
+      field: 'priority',
+      before: patches.priority.before ?? '',
+      after: patches.priority.after ?? '',
+    });
+  }
+
+  return diffs;
+}
+
+export async function view(
+  deps: Deps,
+  actor: Actor,
+  cs: Changeset,
+  issue: IssueSnapshot,
+  canEdit?: boolean
+): Promise<ChangesetView> {
+  const curFs = issueToFieldSet(issue);
+  const editPerm =
+    canEdit !== undefined
+      ? canEdit
+      : (await deps.jira.asUser().getPermissions(issue.key)).edit;
+  const cfg = await readProjectConfig(deps, issue.projectKey);
+  const isProposer = cs.proposedBy.accountId === actor.accountId;
+
+  if (cs.status === 'proposed' || cs.status === 'failed') {
+    const plan = planMerge(curFs, cs.ops, cs.baseTokens);
+    const diff = diffFields(curFs, plan.result);
+    const preserve = preserveReport(curFs.description, plan.result.description, issue.attachmentCount);
+
+    const descDiff = diff.find((d) => d.field === 'description');
+    const blocksTouched = descDiff?.blocks
+      ? descDiff.blocks.filter((b) => b.kind !== 'unchanged').length
+      : 0;
+    const insertedBlocks = descDiff?.blocks
+      ? descDiff.blocks.filter((b) => b.kind === 'inserted').length
+      : 0;
+
+    const risk = assessRisk({
+      ops: cs.ops,
+      preserve,
+      blocksTouched,
+      insertedBlocks,
+      summaryChanged: plan.result.summary !== curFs.summary,
+    });
+
+    const blockers: string[] = [];
+    if (!editPerm) {
+      blockers.push('You need Edit permission on this issue to review or merge.');
+    }
+    if (!cfg.allowSelfMerge && isProposer) {
+      blockers.push('You proposed this and self-merge is off.');
+    }
+    if (plan.conflict) {
+      blockers.push('One or more changes conflict with recent edits.');
+    }
+    if (plan.allApplied) {
+      blockers.push('Every change is already present in this issue.');
+    }
+
+    const canMerge =
+      editPerm && !plan.conflict && !plan.allApplied && (cfg.allowSelfMerge || !isProposer);
+    const canPartialMerge = Boolean(
+      deps.features.partialMerge &&
+        editPerm &&
+        plan.conflict &&
+        plan.applied.length > 0 &&
+        (cfg.allowSelfMerge || !isProposer)
+    );
+
+    return {
+      issue: { id: issue.id, key: issue.key, summary: issue.summary },
+      currentTokens: plan.currentTokens,
+      resultTokens: plan.resultTokens,
+      flags: {
+        stale: plan.stale,
+        conflict: plan.conflict,
+        interleaved: Boolean(cs.flags.interleaved),
+      },
+      opStates: plan.opStates,
+      diff,
+      preserve,
+      risk,
+      actions: {
+        canMerge,
+        canPartialMerge,
+        canReject: editPerm,
+        canWithdraw: isProposer,
+        canRevert: false,
+        blockers,
+      },
+    };
+  }
+
+  const touched = touchedFieldsOf(cs);
+  const currentTokens = tokensForFieldSet(curFs, touched);
+  const resultTokens = cs.merge?.resultTokens ?? currentTokens;
+  const patches = cs.merge?.patches ?? {};
+  const diff = diffFromPatches(patches);
+  const preserve = cs.merge?.preserve ?? cs.preserve;
+  const risk = cs.merge?.risk ?? cs.risk;
+
+  const opStates: OpState[] = cs.ops.map((_, idx) => {
+    const skipped = cs.merge?.skippedOps.find((s) => s.index === idx);
+    if (skipped) {
+      return {
+        index: idx,
+        state: skipped.reason === 'ALREADY_APPLIED' ? 'already-applied' : 'conflict',
+        reason: skipped.reason,
+      };
+    }
+    return { index: idx, state: 'ready' };
+  });
+
+  let revertPreview: ChangesetView['revertPreview'];
+  if (cs.status === 'merged' && cs.merge) {
+    const rev = planRevert(curFs, cs.merge.patches);
+    const revDiff = diffFields(curFs, rev.result);
+    revertPreview = {
+      diff: revDiff,
+      patchStates: rev.patchStates.map((ps) => ({ index: ps.index, state: ps.state })),
+      resultTokens: tokensForFieldSet(rev.result, touched),
+    };
+  }
+
+  const blockers: string[] = [];
+  if (cs.status === 'merged' && !editPerm) {
+    blockers.push('You need Edit permission on this issue to revert.');
+  }
+
+  return {
+    issue: { id: issue.id, key: issue.key, summary: issue.summary },
+    currentTokens,
+    resultTokens,
+    flags: {
+      stale: false,
+      conflict: false,
+      interleaved: Boolean(cs.flags.interleaved),
+    },
+    opStates,
+    diff,
+    preserve,
+    risk,
+    actions: {
+      canMerge: false,
+      canPartialMerge: false,
+      canReject: false,
+      canWithdraw: false,
+      canRevert: cs.status === 'merged' && editPerm && deps.features.revert,
+      blockers,
+    },
+    ...(revertPreview ? { revertPreview } : {}),
+  };
+}
+
+export function viewList(changesets: Changeset[]): ChangesetSummary[] {
+  return [...changesets]
+    .sort((a, b) => (a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0))
+    .map(summarize);
+}
