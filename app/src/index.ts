@@ -3,9 +3,7 @@
  * Must export exactly the 8 handlers declared in manifest.yml
  */
 
-export const resolver = async (req: unknown) => {
-  return { ok: true, data: req };
-};
+export { resolver } from './resolvers/index.js';
 
 export const onIssueUpdated = async (event: unknown) => {
   return { ok: true, event };
