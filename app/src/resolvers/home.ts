@@ -1,8 +1,9 @@
 import { z } from 'zod';
-import type { ChangesetSummary, HomeState } from '../core/api.js';
+import type { ChangesetSummary, CreateSampleRes, HomeState } from '../core/api.js';
 import { keys } from '../core/keys.js';
 import type { Deps } from '../core/ports.js';
 import { listAllByPrefix } from '../core/service/lock.js';
+import { createSample } from '../core/service/sample.js';
 import { summarize } from '../core/service/summary.js';
 import type { Changeset } from '../core/types.js';
 import { CONTRACT_VERSION, SCHEMA } from '../core/version.js';
@@ -63,8 +64,19 @@ async function fetchVisibleOpenChangesets(
   return summaries;
 }
 
+export const createSampleSchema = z.union([
+  z.object({ projectKey: z.string().min(1) }).strict(),
+  z
+    .object({
+      issueKey: z.string().min(1),
+      scenario: z.enum(['basic', 'rebase', 'conflict']),
+    })
+    .strict(),
+]);
+
 export function makeHomeResolvers(depsFactory?: DepsFactory): {
   getHomeState: GuardedHandler<HomeState>;
+  createSample: GuardedHandler<CreateSampleRes>;
 } {
   return {
     getHomeState: guard(
@@ -116,6 +128,13 @@ export function makeHomeResolvers(depsFactory?: DepsFactory): {
           })),
         };
       },
+      depsFactory
+    ),
+
+    createSample: guard(
+      'createSample',
+      createSampleSchema,
+      (req, { deps, actor }) => createSample(deps, actor, req),
       depsFactory
     ),
   };
