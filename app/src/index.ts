@@ -4,6 +4,13 @@
  */
 
 export { resolver } from './resolvers/index.js';
+export {
+  readIssueForEdit,
+  proposeChanges,
+  getChangesetTool,
+  listChangesetsTool,
+  withdrawChangesetTool,
+} from './rovo/tools.js';
 
 export const onIssueUpdated = async (event: unknown) => {
   return { ok: true, event };
@@ -11,24 +18,4 @@ export const onIssueUpdated = async (event: unknown) => {
 
 export const scheduledScan = async () => {
   return { statusCode: 204 };
-};
-
-export const readIssueForEdit = async (payload: unknown) => {
-  return { ok: true, payload };
-};
-
-export const proposeChanges = async (payload: unknown) => {
-  return { ok: true, payload };
-};
-
-export const getChangesetTool = async (payload: unknown) => {
-  return { ok: true, payload };
-};
-
-export const listChangesetsTool = async (payload: unknown) => {
-  return { ok: true, payload };
-};
-
-export const withdrawChangesetTool = async (payload: unknown) => {
-  return { ok: true, payload };
 };

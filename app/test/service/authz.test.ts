@@ -204,6 +204,15 @@ describe('authorization matrix for core resolvers (T-B07)', () => {
     expect(
       await handlers.getHomeState({ payload: { projectKey: 'SW' }, context: { accountId: 'user-1' } })
     ).toMatchObject({ ok: true, data: { projectKey: 'SW' } });
+
+    // createSample requires create permission
+    expect(
+      await handlers.createSample({ payload: { projectKey: 'SW' }, context: { accountId: 'viewer-1' } })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'create' } } });
+
+    expect(
+      await handlers.createSample({ payload: { projectKey: 'SW' }, context: { accountId: 'user-1' } })
+    ).toMatchObject({ ok: true, data: { issueKey: expect.stringMatching(/^SW-/) } });
     expect(issue.key).toBe('SW-12');
   });
 });

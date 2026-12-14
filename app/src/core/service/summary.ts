@@ -1,3 +1,4 @@
+import { markdownToAdf } from '../adf/markdown.js';
 import type { ChangesetPublic, ChangesetSummary } from '../api.js';
 import type { Change, Changeset } from '../types.js';
 import { stripControlChars } from './authorize.js';
@@ -28,9 +29,14 @@ export function summaryLine(ops: Change[], restoreTime?: string): string {
           replaceCount++;
         }
         break;
-      case 'insert_block_after':
-        insertCount++;
+      case 'insert_block_after': {
+        try {
+          insertCount += Math.max(1, markdownToAdf(op.markdown).length);
+        } catch {
+          insertCount++;
+        }
         break;
+      }
       case 'delete_block':
         deleteCount++;
         break;

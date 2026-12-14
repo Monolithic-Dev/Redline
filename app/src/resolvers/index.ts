@@ -39,6 +39,7 @@ export const registeredNames = [
   'rejectChangeset',
   'withdrawChangeset',
   'revertChangeset',
+  'createSample',
 ] as const;
 
 export function createResolvers(depsFactory?: DepsFactory) {
@@ -56,6 +57,7 @@ export function createResolvers(depsFactory?: DepsFactory) {
     rejectChangeset: changesets.rejectChangeset,
     withdrawChangeset: changesets.withdrawChangeset,
     revertChangeset: changesets.revertChangeset,
+    createSample: home.createSample,
   };
 
   const r = new Resolver();
