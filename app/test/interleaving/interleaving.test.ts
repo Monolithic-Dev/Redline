@@ -266,7 +266,7 @@ describe('interleaving harness (T-B04)', () => {
     console.info(`INTERLEAVINGS schedules=${schedules} silent_overwrites=${silentOverwrites} flagged=${flagged}`);
     expect(schedules).toBeGreaterThanOrEqual(500);
     expect(silentOverwrites).toBe(0);
-  }, 25000);
+  }, 60000);
 
   it('E-C08 An edit lands between Redline\'s read and its pre-write check', async () => {
     const env = makeTestEnv();

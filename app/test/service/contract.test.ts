@@ -63,7 +63,7 @@ describe('contract', () => {
     expect(limits.MEDIUM_BLOCKS_TOUCHED).toBe(3);
 
     expect(ALL_22_RESOLVERS.length).toBe(22);
-    expect(registeredNames.length).toBe(9);
+    expect(registeredNames.length).toBe(10);
     for (const r of registeredNames) {
       expect(ALL_22_RESOLVERS).toContain(r);
     }
