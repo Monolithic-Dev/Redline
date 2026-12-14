@@ -1,0 +1,17 @@
+[
+  "<img src=x onerror=window.__xssExecuted=true>",
+  "<script>window.__xssExecuted=true</script>",
+  "\"><svg onload=window.__xssExecuted=true>",
+  "</script><script>window.__xssExecuted=true</script>",
+  "javascript:alert(1)",
+  "[click me](javascript:window.__xssExecuted=true)",
+  "[data link](data:text/html,<script>window.__xssExecuted=true</script>)",
+  "&lt;img src=x onerror=alert(1)&gt;",
+  "{{constructor.constructor(\"window.__xssExecuted=true\")()}}",
+  "super_long_unbroken_token_super_long_unbroken_token_super_long_unbroken_token_super_long_unbroken_token_",
+  "prefix \u202E reversed_bidi \u202C suffix",
+  "text\u200Bzero\u200Dwidth",
+  "<iframe src=\"javascript:alert(1)\"></iframe>",
+  "onmouseover=\"window.__xssExecuted=true\"",
+  "data:text/javascript,window.__xssExecuted=true"
+]
