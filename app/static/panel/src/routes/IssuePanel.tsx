@@ -1,0 +1,630 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type {
+  GetChangesetRes,
+  IssueState,
+  MergeRes,
+  RevertRes,
+} from '../../../../src/core/api';
+import { formatRelativeTime } from '../a11y';
+import { panelApi } from '../api';
+import { ConflictList } from '../components/ConflictList';
+import { DiffView } from '../components/DiffView';
+import { EmptyState } from '../components/EmptyState';
+import type { ErrorState } from '../components/ErrorBanner';
+import { ErrorBanner } from '../components/ErrorBanner';
+import { PreservePill } from '../components/PreservePill';
+import { ProposalCard } from '../components/ProposalCard';
+import { RevertDialog } from '../components/RevertDialog';
+import { RiskLozenge, RiskReasonsList } from '../components/RiskLozenge';
+import { Timeline } from '../components/Timeline';
+import { Button, LimitsLink, Lozenge, SectionMessage, Spinner } from '../components/ui';
+import { STATUS_APPEARANCE, STATUS_LABELS, VIA_LABELS } from '../strings';
+
+const PAGE_SIZE = 20;
+
+export function IssuePanel({ issueKey }: { issueKey: string }) {
+  const [issueState, setIssueState] = useState<IssueState | null>(null);
+  const [selected, setSelected] = useState<GetChangesetRes | null>(null);
+  const [tab, setTab] = useState<'proposals' | 'history'>('proposals');
+  const [loading, setLoading] = useState(true);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [error, setError] = useState<ErrorState | null>(null);
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
+  const [announcement, setAnnouncement] = useState('');
+
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectComment, setRejectComment] = useState('');
+  const [withdrawConfirmOpen, setWithdrawConfirmOpen] = useState(false);
+  const [revertDialogOpen, setRevertDialogOpen] = useState(false);
+
+  const [mergeResult, setMergeResult] = useState<MergeRes | null>(null);
+  const [revertResult, setRevertResult] = useState<RevertRes | null>(null);
+  const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
+
+  const detailHeadingRef = useRef<HTMLHeadingElement>(null);
+
+  const loadIssue = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const res = await panelApi.getIssueState({ issueKey });
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: 'error' in res ? res.error.retryable !== false : true,
+      });
+      setRetryAction(() => () => void loadIssue());
+      setLoading(false);
+      return;
+    }
+    setIssueState(res.data);
+    setLoading(false);
+  }, [issueKey]);
+
+  const openDetail = useCallback(async (changesetId: string) => {
+    setBusyAction('open');
+    setError(null);
+    setRejectOpen(false);
+    setRejectComment('');
+    setWithdrawConfirmOpen(false);
+    setRevertDialogOpen(false);
+    const res = await panelApi.getChangeset({ changesetId });
+    setBusyAction(null);
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: 'error' in res ? res.error.retryable !== false : true,
+      });
+      setRetryAction(() => () => void openDetail(changesetId));
+      return;
+    }
+    setSelected(res.data);
+    setMergeResult(null);
+    setRevertResult(null);
+    setAnnouncement(`Opened proposal: ${res.data.changeset.rationale}`);
+    requestAnimationFrame(() => detailHeadingRef.current?.focus());
+  }, []);
+
+  useEffect(() => {
+    void loadIssue();
+  }, [loadIssue]);
+
+  const refreshCurrent = useCallback(async () => {
+    if (selected) {
+      await openDetail(selected.changeset.id);
+    } else {
+      await loadIssue();
+    }
+  }, [loadIssue, openDetail, selected]);
+
+  const handleSampleScenario = useCallback(
+    async (scenario: 'basic' | 'rebase' | 'conflict') => {
+      setBusyAction('sample');
+      setError(null);
+      const res = await panelApi.createSample({ issueKey, scenario });
+      setBusyAction(null);
+      if (!res.ok) {
+        setError({
+          error: 'error' in res ? res.error : undefined,
+          message: 'rejected' in res ? res.message : undefined,
+          retryable: true,
+        });
+        return;
+      }
+      setAnnouncement(res.data.note);
+      await loadIssue();
+      if (res.data.changesetId) {
+        await openDetail(res.data.changesetId);
+      }
+    },
+    [issueKey, loadIssue, openDetail]
+  );
+
+  const handleMerge = useCallback(
+    async (partial: boolean) => {
+      if (!selected) return;
+      setBusyAction('merge');
+      setError(null);
+      const req = {
+        changesetId: selected.changeset.id,
+        expectedCurrentTokens: selected.view.currentTokens,
+        expectedResultTokens: selected.view.resultTokens,
+        partial,
+      };
+      const res = await panelApi.mergeChangeset(req);
+      setBusyAction(null);
+      if (!res.ok) {
+        if ('error' in res && res.error.code === 'STALE_VIEW') {
+          await openDetail(selected.changeset.id);
+        }
+        setError({
+          error: 'error' in res ? res.error : undefined,
+          message: 'rejected' in res ? res.message : undefined,
+          retryable: 'error' in res ? res.error.retryable !== false : true,
+        });
+        setRetryAction(() => () => void handleMerge(partial));
+        return;
+      }
+      setMergeResult(res.data);
+      setAnnouncement('Merged into Jira.');
+      const refreshed = await panelApi.getChangeset({ changesetId: selected.changeset.id });
+      if (refreshed.ok) {
+        setSelected(refreshed.data);
+      }
+      await loadIssue();
+    },
+    [loadIssue, openDetail, selected]
+  );
+
+  const handleReject = useCallback(async () => {
+    if (!selected || !rejectComment.trim()) return;
+    setBusyAction('reject');
+    setError(null);
+    const res = await panelApi.rejectChangeset({
+      changesetId: selected.changeset.id,
+      comment: rejectComment.trim(),
+    });
+    setBusyAction(null);
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: 'error' in res ? res.error.retryable !== false : true,
+      });
+      return;
+    }
+    setRejectOpen(false);
+    setRejectComment('');
+    setAnnouncement('Proposal rejected.');
+    setSelected(null);
+    await loadIssue();
+  }, [loadIssue, rejectComment, selected]);
+
+  const handleWithdraw = useCallback(async () => {
+    if (!selected) return;
+    setBusyAction('withdraw');
+    setError(null);
+    const res = await panelApi.withdrawChangeset({
+      changesetId: selected.changeset.id,
+    });
+    setBusyAction(null);
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: 'error' in res ? res.error.retryable !== false : true,
+      });
+      return;
+    }
+    setWithdrawConfirmOpen(false);
+    setAnnouncement('Proposal withdrawn.');
+    setSelected(null);
+    await loadIssue();
+  }, [loadIssue, selected]);
+
+  const handleRevert = useCallback(
+    async (resolutions: Record<string, 'keep-current' | 'force-revert'>) => {
+      if (!selected) return;
+      setBusyAction('revert');
+      setError(null);
+      const res = await panelApi.revertChangeset({
+        changesetId: selected.changeset.id,
+        expectedCurrentTokens: selected.view.currentTokens,
+        expectedResultTokens: selected.view.resultTokens,
+        resolutions,
+      });
+      setBusyAction(null);
+      if (!res.ok) {
+        if ('error' in res && res.error.code === 'STALE_VIEW') {
+          await openDetail(selected.changeset.id);
+        }
+        setError({
+          error: 'error' in res ? res.error : undefined,
+          message: 'rejected' in res ? res.message : undefined,
+          retryable: 'error' in res ? res.error.retryable !== false : true,
+        });
+        return;
+      }
+      setRevertDialogOpen(false);
+      setRevertResult(res.data);
+      setAnnouncement('Merge undone.');
+      const refreshed = await panelApi.getChangeset({ changesetId: selected.changeset.id });
+      if (refreshed.ok) {
+        setSelected(refreshed.data);
+      }
+      await loadIssue();
+    },
+    [loadIssue, openDetail, selected]
+  );
+
+  const isSampleIssue = /\[Redline sample\]|\(Redline sample\)/i.test(
+    issueState?.issue.summary ?? ''
+  );
+  const openList = issueState?.open ?? [];
+  const recentList = issueState?.recent ?? [];
+  const visibleOpen = openList.slice(0, visibleLimit);
+
+  return (
+    <main className="rl-shell" data-testid="panel-root">
+      <div className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </div>
+
+      <header className="rl-header">
+        <div>
+          <h1 className="rl-title">Redline</h1>
+          {issueState && <span> — {issueState.issue.key}</span>}
+        </div>
+        <div className="rl-actions">
+          <LimitsLink />
+          <Button
+            variant="secondary"
+            testId="panel-refresh"
+            disabled={loading || busyAction !== null}
+            onClick={() => void refreshCurrent()}
+          >
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <ErrorBanner
+          state={error}
+          onRetry={error.retryable && retryAction ? retryAction : undefined}
+          onDismiss={() => setError(null)}
+        />
+      )}
+
+      <nav className="rl-tabs" role="tablist" aria-label="Redline sections">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'proposals'}
+          className="rl-tab"
+          data-testid="panel-tab-proposals"
+          onClick={() => setTab('proposals')}
+        >
+          Proposals ({openList.length})
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === 'history'}
+          className="rl-tab"
+          data-testid="panel-tab-history"
+          onClick={() => {
+            setTab('history');
+            setSelected(null);
+          }}
+        >
+          History
+        </button>
+      </nav>
+
+      {loading && <Spinner label="Loading proposals…" testId="panel-loading" />}
+
+      {!loading && tab === 'history' && (
+        <EmptyState isSample={isSampleIssue} tab="history" />
+      )}
+
+      {!loading && tab === 'proposals' && !selected && (
+        <>
+          {openList.length === 0 && recentList.length === 0 && (
+            <EmptyState
+              isSample={isSampleIssue}
+              tab="proposals"
+              busy={busyAction === 'sample'}
+              onTrySample={
+                isSampleIssue ? () => void handleSampleScenario('basic') : undefined
+              }
+              onSimulateRebase={
+                isSampleIssue ? () => void handleSampleScenario('rebase') : undefined
+              }
+              onSimulateConflict={
+                isSampleIssue ? () => void handleSampleScenario('conflict') : undefined
+              }
+            />
+          )}
+
+          {visibleOpen.length > 0 && (
+            <section className="rl-list" aria-label="Waiting for review">
+              {visibleOpen.map((item) => (
+                <ProposalCard
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => void openDetail(id)}
+                />
+              ))}
+              {openList.length > visibleLimit && (
+                <div>
+                  <Button
+                    variant="secondary"
+                    testId="proposal-show-more"
+                    onClick={() => setVisibleLimit((n) => n + PAGE_SIZE)}
+                  >
+                    Show more ({openList.length - visibleLimit} remaining)
+                  </Button>
+                </div>
+              )}
+            </section>
+          )}
+
+          {recentList.length > 0 && (
+            <section className="rl-list" aria-label="Recent proposals">
+              <h2>Recent</h2>
+              {recentList.map((item) => (
+                <ProposalCard
+                  key={item.id}
+                  item={item}
+                  onOpen={(id) => void openDetail(id)}
+                />
+              ))}
+            </section>
+          )}
+        </>
+      )}
+
+      {!loading && tab === 'proposals' && selected && (
+        <section className="rl-list" data-testid="detail-root">
+          <div className="rl-actions">
+            <Button
+              variant="secondary"
+              testId="btn-back"
+              onClick={() => {
+                setSelected(null);
+                setMergeResult(null);
+                setRevertResult(null);
+              }}
+            >
+              Back to proposals
+            </Button>
+          </div>
+
+          <article className="rl-card">
+            <h2 ref={detailHeadingRef} tabIndex={-1} data-testid="detail-rationale">
+              {selected.changeset.rationale}
+            </h2>
+            <div className="rl-card__meta">
+              <Lozenge appearance={STATUS_APPEARANCE[selected.changeset.status]}>
+                {STATUS_LABELS[selected.changeset.status]}
+              </Lozenge>
+              <RiskLozenge tier={selected.view.risk.tier} testId="detail-risk" />
+              <span>
+                {selected.changeset.agentName ??
+                  VIA_LABELS[selected.changeset.via] ??
+                  selected.changeset.via}
+              </span>
+              <time
+                dateTime={selected.changeset.createdAt}
+                title={selected.changeset.createdAt}
+              >
+                {formatRelativeTime(selected.changeset.createdAt)}
+              </time>
+            </div>
+            <RiskReasonsList reasons={selected.view.risk.reasons} />
+            <PreservePill preserve={selected.view.preserve} />
+          </article>
+
+          {selected.view.flags.stale && (
+            <SectionMessage
+              appearance="warning"
+              title="Issue changed since this was proposed"
+              testId="banner-stale"
+            >
+              The diff below is refreshed against the current issue text.
+            </SectionMessage>
+          )}
+
+          {selected.view.flags.conflict && (
+            <SectionMessage
+              appearance="danger"
+              title="Conflicting changes"
+              testId="banner-conflict"
+            >
+              Some parts no longer match the current text in Jira.
+              <ConflictList
+                opStates={selected.view.opStates}
+                opLabels={selected.changeset.opLabels}
+              />
+            </SectionMessage>
+          )}
+
+          {selected.changeset.status === 'failed' && selected.changeset.failure && (
+            <SectionMessage
+              appearance="danger"
+              title="Previous merge failed"
+              testId="banner-failed"
+            >
+              <div>{selected.changeset.failure.message}</div>
+            </SectionMessage>
+          )}
+
+          {selected.view.actions.blockers.length > 0 && (
+            <SectionMessage appearance="warning" title="Cannot merge right now" testId="banner-blockers">
+              {selected.view.actions.blockers.map((blocker, idx) => (
+                <div key={idx}>{blocker}</div>
+              ))}
+            </SectionMessage>
+          )}
+
+          {(mergeResult || selected.changeset.status === 'merged') && !revertResult && (
+            <SectionMessage
+              appearance="success"
+              title="Merged into Jira"
+              testId="merge-result"
+              actions={
+                selected.view.actions.canRevert ? (
+                  <Button
+                    variant="secondary"
+                    testId="btn-undo"
+                    disabled={busyAction !== null}
+                    onClick={() => setRevertDialogOpen(true)}
+                  >
+                    Undo merge
+                  </Button>
+                ) : undefined
+              }
+            >
+              {(mergeResult?.verification.ok ?? selected.changeset.merge?.verification.ok) && (
+                <div data-testid="merge-result-verified">Verified in Jira.</div>
+              )}
+              {(mergeResult?.verification.normalizedByJira ??
+                selected.changeset.merge?.verification.normalizedByJira) && (
+                <div>Jira formatted part of this update (whitespace or links).</div>
+              )}
+              {(mergeResult?.verification.interleaved ??
+                selected.changeset.merge?.verification.interleaved) && (
+                <div>
+                  Another edit landed right as Redline merged. Refresh to inspect the current
+                  issue.
+                </div>
+              )}
+            </SectionMessage>
+          )}
+
+          {revertResult && (
+            <SectionMessage
+              appearance="info"
+              title={revertResult.partial ? 'Partially undone' : 'Merge undone'}
+              testId="revert-result"
+            >
+              {revertResult.partial
+                ? `Reverted ${revertResult.revertedFields.join(', ')}. Kept ${revertResult.skipped.length} later edit(s).`
+                : 'Your previous version has been restored in Jira.'}
+            </SectionMessage>
+          )}
+
+          {revertDialogOpen && selected.view.revertPreview && (
+            <RevertDialog
+              changesetId={selected.changeset.id}
+              preview={selected.view.revertPreview}
+              opLabels={selected.changeset.opLabels}
+              busy={busyAction === 'revert'}
+              onConfirm={(resolutions) => void handleRevert(resolutions)}
+              onCancel={() => setRevertDialogOpen(false)}
+            />
+          )}
+
+          <DiffView diff={selected.view.diff} />
+
+          <details data-testid="detail-ops">
+            <summary>Operations ({selected.changeset.opLabels.length})</summary>
+            <ul>
+              {selected.changeset.opLabels.map((lbl, idx) => (
+                <li key={idx}>{lbl}</li>
+              ))}
+            </ul>
+          </details>
+
+          <Timeline events={selected.changeset.events} />
+
+          {(selected.changeset.status === 'proposed' || selected.changeset.status === 'failed') && (
+            <section className="rl-actions" aria-label="Proposal actions">
+              <Button
+                variant="primary"
+                testId="btn-merge"
+                disabled={!selected.view.actions.canMerge || busyAction !== null}
+                onClick={() => void handleMerge(false)}
+              >
+                {busyAction === 'merge' ? 'Merging…' : 'Merge'}
+              </Button>
+
+              {!selected.view.actions.canMerge && selected.view.actions.canPartialMerge && (
+                <Button
+                  variant="primary"
+                  testId="btn-merge-partial"
+                  disabled={busyAction !== null}
+                  onClick={() => void handleMerge(true)}
+                >
+                  Merge{' '}
+                  {selected.view.opStates.filter((s) => s.state === 'ready').length} of{' '}
+                  {selected.view.opStates.length} changes
+                </Button>
+              )}
+
+              {selected.view.actions.canReject && !rejectOpen && (
+                <Button
+                  variant="secondary"
+                  testId="btn-reject"
+                  disabled={busyAction !== null}
+                  onClick={() => setRejectOpen(true)}
+                >
+                  Reject
+                </Button>
+              )}
+
+              {selected.view.actions.canWithdraw && !withdrawConfirmOpen && (
+                <Button
+                  variant="secondary"
+                  testId="btn-withdraw"
+                  disabled={busyAction !== null}
+                  onClick={() => setWithdrawConfirmOpen(true)}
+                >
+                  Withdraw
+                </Button>
+              )}
+            </section>
+          )}
+
+          {rejectOpen && (
+            <div className="rl-modal-inline">
+              <label htmlFor="rl-reject-comment">Reason for rejection (required)</label>
+              <textarea
+                id="rl-reject-comment"
+                className="rl-textarea"
+                rows={3}
+                data-testid="reject-comment"
+                value={rejectComment}
+                disabled={busyAction === 'reject'}
+                onChange={(e) => setRejectComment(e.target.value)}
+              />
+              <div className="rl-actions">
+                <Button
+                  variant="danger"
+                  testId="reject-submit"
+                  disabled={!rejectComment.trim() || busyAction === 'reject'}
+                  onClick={() => void handleReject()}
+                >
+                  {busyAction === 'reject' ? 'Rejecting…' : 'Confirm reject'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  testId="reject-cancel"
+                  disabled={busyAction === 'reject'}
+                  onClick={() => setRejectOpen(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {withdrawConfirmOpen && (
+            <div className="rl-modal-inline">
+              <p>Withdraw this proposal so it is no longer waiting for review?</p>
+              <div className="rl-actions">
+                <Button
+                  variant="danger"
+                  testId="withdraw-confirm"
+                  disabled={busyAction === 'withdraw'}
+                  onClick={() => void handleWithdraw()}
+                >
+                  {busyAction === 'withdraw' ? 'Withdrawing…' : 'Confirm withdraw'}
+                </Button>
+                <Button
+                  variant="secondary"
+                  disabled={busyAction === 'withdraw'}
+                  onClick={() => setWithdrawConfirmOpen(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+    </main>
+  );
+}
