@@ -57,6 +57,13 @@ export default [
     files: ['static/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': 'off',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message: 'Never use dangerouslySetInnerHTML in Redline UI',
+        },
+      ],
       '@typescript-eslint/no-restricted-imports': [
         'error',
         {
