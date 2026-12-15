@@ -1,0 +1,47 @@
+{
+  "name": "33-tiny-word-edit-with-insertion",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Release notes for version one point two in production."
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Release notes for version one point three in production."
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Added QA sign-off."
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {}
+  }
+}
