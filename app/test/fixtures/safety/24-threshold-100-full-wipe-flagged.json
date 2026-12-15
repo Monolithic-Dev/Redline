@@ -1,0 +1,29 @@
+{
+  "name": "24-threshold-100-full-wipe-flagged",
+  "thresholdPct": 100,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "All gone"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": []
+  },
+  "expect": {
+    "damage": true,
+    "lost": {},
+    "removedPct": 100
+  }
+}
