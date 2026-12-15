@@ -1,0 +1,48 @@
+{
+  "name": "09-mention-replaced-with-plain-name",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Assigned to "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u9",
+              "text": "@Cara",
+              "accessLevel": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Assigned to Cara"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "mentions": 1
+    }
+  }
+}
