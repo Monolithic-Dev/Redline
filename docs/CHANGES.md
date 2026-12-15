@@ -37,3 +37,13 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Core Resolvers: 9 of 22 resolvers registered behind `guard` with strict `zod` schemas and `context.accountId` identity; `0` `@forge/*` imports in `src/core/`.
 - Note: Automated test & CI suite passes offline via `MemoryStore`/`FakeJira` and mocked `@forge/*` unit tests; interactive Jira Cloud `forge tunnel` verification on `SW-12` awaits site deployment by Rk.
 - Build Choice: Full (`FEATURES_FULL`). Marketplace: no.
+
+---
+
+## Phase 5 Transition
+- Date: Mon 15 Dec 2026
+- Status: Phase 5 Safety Net Implemented (`T-E01` to `T-E03`)
+- Safety Core & Triggers: Added `damage.ts`, `versions.ts`, `events.ts`, `scan.ts`, `service/restore.ts`, `triggers/on-issue-updated.ts`, `triggers/scheduled-scan.ts`, and `resolvers/safety.ts` (resolvers 11–17 of 22 registered).
+- Safety Corpus & Tests: 40 fixture pairs in `app/test/fixtures/safety/`, `46` Vitest test files (`315` passed, `1` skipped `T-E05`), and `24` passing Playwright UI/axe specs including `test/ui/history.spec.ts`.
+- UI: Added `DamageBanner.tsx` and `HistoryTab.tsx` (protection controls, version timeline, diff preview, field-selective restore, and undoable restore changesets).
+- Note: Live Jira Cloud `avi:jira:updated:issue` delay measurement and `SW-12` rehearsal remain pending live site deployment by Rk (`spikes/results.md`).
