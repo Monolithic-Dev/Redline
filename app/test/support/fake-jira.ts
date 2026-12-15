@@ -504,6 +504,10 @@ export class FakeJira implements JiraPort {
           candidates = candidates.filter((c) => c.labels.includes(labelMatch[1]!));
         }
 
+        if (/ORDER\s+BY\s+updated\s+DESC/i.test(jql)) {
+          candidates.sort((a, b) => b.updated.localeCompare(a.updated));
+        }
+
         candidates = candidates.filter((c) => {
           if (asApp) return true;
           return this.getEffectiveIssuePerms(accountId, c).browse;
