@@ -2,9 +2,11 @@ import type { ApiError } from '../../../src/core/api';
 import type {
   ChangesetEvent,
   ChangesetStatus,
+  Counts,
   ErrorCode,
   RiskReasonCode,
   RiskTier,
+  VersionRecord,
   Via,
 } from '../../../src/core/types';
 
@@ -181,4 +183,30 @@ export function formatTimelineLine(event: ChangesetEvent, via?: Via, agentName?:
     case 'recovered':
       return 'Confirmed after an interruption';
   }
+}
+
+export const VERSION_SOURCE_LABELS: Record<VersionRecord['source'], string> = {
+  baseline: 'Protection started',
+  event: 'Edited in Jira',
+  scan: 'Found by a check',
+  'redline-merge': 'Redline merge',
+  'redline-revert': 'Redline undo',
+  restore: 'Restore',
+};
+
+function plural(n: number, singular: string, pluralWord: string): string {
+  return `${n} ${n === 1 ? singular : pluralWord}`;
+}
+
+export function formatLostSummary(lost: Partial<Counts>, removedPct: number): string {
+  const parts: string[] = [];
+  if (lost.media) parts.push(plural(lost.media, 'image', 'images'));
+  if (lost.mentions) parts.push(plural(lost.mentions, 'mention', 'mentions'));
+  if (lost.links) parts.push(plural(lost.links, 'link', 'links'));
+  if (lost.tables) parts.push(plural(lost.tables, 'table', 'tables'));
+  if (lost.unknown) parts.push(plural(lost.unknown, 'special block', 'special blocks'));
+  if (removedPct > 0) parts.push(`${removedPct}% of the text`);
+  if (parts.length === 0) return 'content';
+  if (parts.length === 1) return parts[0]!;
+  return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }

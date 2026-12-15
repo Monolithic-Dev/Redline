@@ -3,21 +3,33 @@ import type {
   ApiResult,
   CreateSampleReq,
   CreateSampleRes,
+  DismissDamageReq,
+  DismissDamageRes,
   GetChangesetReq,
   GetChangesetRes,
   GetHomeStateReq,
   GetIssueStateReq,
+  GetVersionDiffReq,
+  GetVersionDiffRes,
   HomeState,
   IssueState,
   ListChangesetsReq,
   ListChangesetsRes,
+  ListVersionsReq,
+  ListVersionsRes,
   MergeReq,
   MergeRes,
   ProposeFromPanelReq,
   ProposeFromPanelRes,
+  ProtectReq,
+  ProtectRes,
   RejectReq,
+  RestoreReq,
+  RestoreRes,
   RevertReq,
   RevertRes,
+  ScanNowReq,
+  ScanNowRes,
   StatusRes,
   WithdrawReq,
 } from '../../../src/core/api';
@@ -69,5 +81,19 @@ export const panelApi = {
     callResolver<RevertReq, RevertRes>('revertChangeset', req),
   createSample: (req: CreateSampleReq) =>
     callResolver<CreateSampleReq, CreateSampleRes>('createSample', req),
+  protectIssue: (req: ProtectReq) =>
+    callResolver<ProtectReq, ProtectRes>('protectIssue', req),
+  unprotectIssue: (req: ProtectReq) =>
+    callResolver<ProtectReq, ProtectRes>('unprotectIssue', req),
+  listVersions: (req: ListVersionsReq) =>
+    callResolver<ListVersionsReq, ListVersionsRes>('listVersions', req),
+  getVersionDiff: (req: GetVersionDiffReq) =>
+    callResolver<GetVersionDiffReq, GetVersionDiffRes>('getVersionDiff', req),
+  restoreVersion: (req: RestoreReq) =>
+    callResolver<RestoreReq, RestoreRes>('restoreVersion', req),
+  dismissDamage: (req: DismissDamageReq) =>
+    callResolver<DismissDamageReq, DismissDamageRes>('dismissDamage', req),
+  scanNow: (req: ScanNowReq) =>
+    callResolver<ScanNowReq, ScanNowRes>('scanNow', req),
 };
 
