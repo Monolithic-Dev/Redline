@@ -1,0 +1,19 @@
+{
+  "name": "30-empty-to-empty",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": []
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": []
+  },
+  "expect": {
+    "damage": false,
+    "lost": {},
+    "removedPct": 0
+  }
+}
