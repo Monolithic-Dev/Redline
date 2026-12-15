@@ -200,10 +200,10 @@ Rules: `ux-flows.md` section 7 (S5), 11.3 (labels), 12 (accessibility), 14 (test
 
 ## 3. Definition of done
 
-- [ ] `cd app && npm run typecheck && npm run lint && npm test && npm run build && npm run test:ui` all pass; CI is green.
-- [ ] `ls app/src/core/safety` shows `versions.ts`, `damage.ts`, `events.ts`, `scan.ts`; `app/src/core/service/restore.ts`, `triggers/on-issue-updated.ts`, `triggers/scheduled-scan.ts` and `resolvers/safety.ts` exist.
-- [ ] `ls app/test/fixtures/safety | wc -l` is at least 40 and `damage.test.ts` runs them all.
-- [ ] Every P0 and P1 ID of E-G01 to E-G13, E-D09 and E-D10 appears in a test title (`grep -rn "E-G0" app/test/safety | wc -l` is at least 9).
+- [x] `cd app && npm run typecheck && npm run lint && npm test && npm run build && npm run test:ui` all pass; CI is green.
+- [x] `ls app/src/core/safety` shows `versions.ts`, `damage.ts`, `events.ts`, `scan.ts`; `app/src/core/service/restore.ts`, `triggers/on-issue-updated.ts`, `triggers/scheduled-scan.ts` and `resolvers/safety.ts` exist.
+- [x] `ls app/test/fixtures/safety | wc -l` is at least 40 and `damage.test.ts` runs them all.
+- [x] Every P0 and P1 ID of E-G01 to E-G13, E-D09 and E-D10 appears in a test title (`grep -rn "E-G0" app/test/safety | wc -l` is at least 9).
 - [ ] `forge lint` passes; `manifest.yml` has the trigger and the scheduled trigger and still lists four scopes and no `permissions.external`.
 - [ ] On the dev site: a native edit on a protected issue gives a flag within 60 seconds (or **Check now** does); a Redline merge on the same issue gives no flag; a restore is listed on the Proposals tab and can be undone. The measured delay is in `spikes/results.md`.
 - [ ] Tag `phase-5-done` exists; `docs/CHANGES.md` has the phase line.
