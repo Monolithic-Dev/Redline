@@ -1,0 +1,51 @@
+{
+  "name": "38-status-removed-below-threshold",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Build status is "
+          },
+          {
+            "type": "status",
+            "attrs": {
+              "text": "READY",
+              "color": "green"
+            }
+          },
+          {
+            "type": "text",
+            "text": " for release verification today."
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Build status is  for release verification today."
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {
+      "statuses": 1
+    }
+  }
+}
