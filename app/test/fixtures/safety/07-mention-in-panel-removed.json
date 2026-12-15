@@ -1,0 +1,56 @@
+{
+  "name": "07-mention-in-panel-removed",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "panel",
+        "attrs": {
+          "panelType": "info"
+        },
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ping "
+              },
+              {
+                "type": "mention",
+                "attrs": {
+                  "id": "u1",
+                  "text": "@Bob",
+                  "accessLevel": ""
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ping"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "mentions": 1
+    }
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "name": "06-mention-removed",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Owner "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u1",
+              "text": "@Alice",
+              "accessLevel": ""
+            }
+          },
+          {
+            "type": "text",
+            "text": " reviews this."
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Owner  reviews this."
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "mentions": 1
+    }
+  }
+}
