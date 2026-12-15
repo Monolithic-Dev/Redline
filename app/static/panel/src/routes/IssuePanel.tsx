@@ -8,6 +8,7 @@ import type {
 import { formatRelativeTime } from '../a11y';
 import { panelApi } from '../api';
 import { ConflictList } from '../components/ConflictList';
+import { DamageBanner } from '../components/DamageBanner';
 import { DiffView } from '../components/DiffView';
 import { EmptyState } from '../components/EmptyState';
 import type { ErrorState } from '../components/ErrorBanner';
@@ -19,6 +20,7 @@ import { RiskLozenge, RiskReasonsList } from '../components/RiskLozenge';
 import { Timeline } from '../components/Timeline';
 import { Button, LimitsLink, Lozenge, SectionMessage, Spinner } from '../components/ui';
 import { STATUS_APPEARANCE, STATUS_LABELS, VIA_LABELS } from '../strings';
+import { HistoryTab } from './HistoryTab';
 
 const PAGE_SIZE = 20;
 
@@ -40,6 +42,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [mergeResult, setMergeResult] = useState<MergeRes | null>(null);
   const [revertResult, setRevertResult] = useState<RevertRes | null>(null);
   const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
+  const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
 
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
 
@@ -83,8 +86,14 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
     setMergeResult(null);
     setRevertResult(null);
     setAnnouncement(`Opened proposal: ${res.data.changeset.rationale}`);
-    requestAnimationFrame(() => detailHeadingRef.current?.focus());
   }, []);
+
+  const selectedChangesetId = selected?.changeset.id;
+  useEffect(() => {
+    if (selectedChangesetId) {
+      detailHeadingRef.current?.focus();
+    }
+  }, [selectedChangesetId]);
 
   useEffect(() => {
     void loadIssue();
@@ -238,6 +247,27 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
     [loadIssue, openDetail, selected]
   );
 
+  const handleDismissDamage = useCallback(async () => {
+    setBusyAction('dismiss');
+    setError(null);
+    const res = await panelApi.dismissDamage({ issueKey });
+    setBusyAction(null);
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: true,
+      });
+      return;
+    }
+    setAnnouncement('Damage warning dismissed.');
+    await loadIssue();
+  }, [issueKey, loadIssue]);
+
+  const safetyNetOn = Boolean(
+    issueState?.features.safetyNet && issueState?.settings.safetyNetEnabled
+  );
+  const initialLoading = loading && !issueState;
   const isSampleIssue = /\[Redline sample\]|\(Redline sample\)/i.test(
     issueState?.issue.summary ?? ''
   );
@@ -277,6 +307,19 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
         />
       )}
 
+      {safetyNetOn && issueState?.damage && !issueState.damage.dismissedAt && (
+        <DamageBanner
+          damage={issueState.damage}
+          busy={busyAction !== null}
+          onCompareAndRestore={(versionId) => {
+            setCompareVersionId(versionId);
+            setSelected(null);
+            setTab('history');
+          }}
+          onDismiss={() => void handleDismissDamage()}
+        />
+      )}
+
       <nav className="rl-tabs" role="tablist" aria-label="Redline sections">
         <button
           type="button"
@@ -288,28 +331,41 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
         >
           Proposals ({openList.length})
         </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'history'}
-          className="rl-tab"
-          data-testid="panel-tab-history"
-          onClick={() => {
-            setTab('history');
-            setSelected(null);
-          }}
-        >
-          History
-        </button>
+        {safetyNetOn && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'history'}
+            className="rl-tab"
+            data-testid="panel-tab-history"
+            onClick={() => {
+              setTab('history');
+              setSelected(null);
+            }}
+          >
+            History
+          </button>
+        )}
       </nav>
 
-      {loading && <Spinner label="Loading proposals…" testId="panel-loading" />}
+      {initialLoading && <Spinner label="Loading proposals…" testId="panel-loading" />}
 
-      {!loading && tab === 'history' && (
-        <EmptyState isSample={isSampleIssue} tab="history" />
+      {!initialLoading && tab === 'history' && safetyNetOn && issueState && (
+        <HistoryTab
+          issueKey={issueKey}
+          issueState={issueState}
+          initialCompareVersionId={compareVersionId}
+          onClearInitialCompare={() => setCompareVersionId(null)}
+          onReloadIssue={loadIssue}
+          onError={(err, retry) => {
+            setError(err);
+            setRetryAction(retry ? () => retry : null);
+          }}
+          onAnnounce={setAnnouncement}
+        />
       )}
 
-      {!loading && tab === 'proposals' && !selected && (
+      {!initialLoading && tab === 'proposals' && !selected && (
         <>
           {openList.length === 0 && recentList.length === 0 && (
             <EmptyState
@@ -366,7 +422,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
         </>
       )}
 
-      {!loading && tab === 'proposals' && selected && (
+      {!initialLoading && tab === 'proposals' && selected && (
         <section className="rl-list" data-testid="detail-root">
           <div className="rl-actions">
             <Button

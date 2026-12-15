@@ -309,6 +309,129 @@ export async function invoke<T = unknown>(
       } as T;
     }
 
+    case 'protectIssue': {
+      const versionId = '01JHXK000000000000000000V1';
+      s.issueState.protection = {
+        protected: true,
+        since: '2026-12-03T09:10:00.000Z',
+        lastScanAt: null,
+      };
+      if (!s.versions || s.versions.length === 0) {
+        s.versions = [
+          {
+            versionId,
+            at: '2026-12-03T09:10:00.000Z',
+            actor: null,
+            source: 'baseline',
+            changedFields: ['description', 'summary', 'labels', 'priority'],
+            isCurrent: true,
+            restorable: true,
+          },
+        ];
+      }
+      return { ok: true, data: { protected: true, versionId } } as T;
+    }
+
+    case 'unprotectIssue': {
+      s.issueState.protection = { protected: false };
+      s.issueState.damage = null;
+      return { ok: true, data: { protected: false } } as T;
+    }
+
+    case 'listVersions': {
+      const items = s.versions ?? [];
+      const limit = Number(payload.limit ?? 20);
+      const offset = Number(payload.cursor ?? 0);
+      const slice = items.slice(offset, offset + limit);
+      const nextCursor = offset + slice.length < items.length ? String(offset + slice.length) : undefined;
+      return {
+        ok: true,
+        data: { items: slice, ...(nextCursor ? { nextCursor } : {}) },
+      } as T;
+    }
+
+    case 'getVersionDiff': {
+      const versionId = String(payload.versionId ?? '');
+      const against = payload.against === 'current' ? 'current' : 'previous';
+      const entry = s.versionDiffs?.[versionId]?.[against];
+      if (entry) {
+        return { ok: true, data: entry } as T;
+      }
+      return {
+        ok: true,
+        data: {
+          diff: [],
+          preserve: { before: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 }, after: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 }, lost: {}, removedPct: 0 },
+          currentTokens: s.issueState.currentTokens,
+          restorable: true,
+        },
+      } as T;
+    }
+
+    case 'restoreVersion': {
+      if (s.staleOnNextRestore) {
+        s.staleOnNextRestore = false;
+        const vid = String(payload.versionId ?? '');
+        const curDiff = s.versionDiffs?.[vid]?.current;
+        if (curDiff) {
+          curDiff.currentTokens = { description: 'tok-updated-cur', summary: 'tok-cur-sum' };
+        }
+        return {
+          ok: false,
+          error: {
+            code: 'STALE_VIEW',
+            message: 'The issue changed while you were reviewing.',
+            retryable: true,
+          },
+        } as T;
+      }
+      const restoredId = 'cs_10012_01JHXREST0RE00000000000001';
+      const summary = {
+        id: restoredId,
+        issueKey: s.issueKey,
+        status: 'merged' as const,
+        via: 'safety-net' as const,
+        agentName: null,
+        proposedBy: { accountId: 'user-1', displayName: 'Rk', kind: 'person' as const },
+        riskTier: 'low' as const,
+        rationale: 'Restore version',
+        opCount: 0,
+        summaryLine: 'restore version from 2026-12-03T09:10:00.000Z',
+        createdAt: '2026-12-03T09:30:00.000Z',
+        updatedAt: '2026-12-03T09:30:00.000Z',
+      };
+      s.issueState.recent = [summary, ...s.issueState.recent];
+      s.issueState.damage = null;
+      return {
+        ok: true,
+        data: {
+          changeset: summary,
+          restoredFields: ['description'],
+          verification: { ok: true, normalizedByJira: false, interleaved: false, checkedAt: '2026-12-03T09:30:00.000Z' },
+        },
+      } as T;
+    }
+
+    case 'dismissDamage': {
+      if (s.issueState.damage) {
+        s.issueState.damage = {
+          ...s.issueState.damage,
+          dismissedAt: '2026-12-03T09:22:00.000Z',
+          dismissedBy: { accountId: 'user-1', displayName: 'Rk' },
+        };
+      }
+      return { ok: true, data: { dismissed: true } } as T;
+    }
+
+    case 'scanNow': {
+      const nowIso = '2026-12-03T09:23:00.000Z';
+      s.issueState.protection = { ...s.issueState.protection, lastScanAt: nowIso };
+      return {
+        ok: true,
+        data: { scanned: 1, versionsRecorded: 0, damageFlagged: 0, more: false, at: nowIso },
+      } as T;
+    }
+
     default:
       return {
         ok: false,
