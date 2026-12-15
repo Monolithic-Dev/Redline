@@ -1,0 +1,55 @@
+{
+  "name": "14-link-mark-lost-below-threshold",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "See "
+          },
+          {
+            "type": "text",
+            "text": "spec",
+            "marks": [
+              {
+                "type": "link",
+                "attrs": {
+                  "href": "https://example.com"
+                }
+              }
+            ]
+          },
+          {
+            "type": "text",
+            "text": " for the full details and context here."
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "See spec for the full details and context here."
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {},
+    "removedPct": 0
+  }
+}
