@@ -1,0 +1,55 @@
+{
+  "name": "27-mention-replaced-by-mention-not-flagged",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reviewer "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u1",
+              "text": "@One",
+              "accessLevel": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Reviewer "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u2",
+              "text": "@Two",
+              "accessLevel": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {},
+    "removedPct": 0
+  }
+}
