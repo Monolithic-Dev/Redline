@@ -2,8 +2,10 @@ import type {
   ChangesetPublic,
   ChangesetSummary,
   ChangesetView,
+  GetVersionDiffRes,
   HomeState,
   IssueState,
+  VersionSummary,
 } from '../../../../src/core/api';
 import type { Features } from '../../../../src/core/features';
 
@@ -57,8 +59,11 @@ export interface MockScenarioData {
   homeState: HomeState;
   issueState: IssueState;
   changesets: Record<string, { changeset: ChangesetPublic; view: ChangesetView }>;
+  versions?: VersionSummary[];
+  versionDiffs?: Record<string, { previous: GetVersionDiffRes; current: GetVersionDiffRes }>;
   errorOnLoad?: 'RATE_LIMITED' | 'ISSUE_NOT_FOUND' | 'REJECTED';
   staleOnNextMerge?: boolean;
+  staleOnNextRestore?: boolean;
   denyCreateOnProject?: string;
 }
 
@@ -565,12 +570,126 @@ export function buildScenario(name: string): MockScenarioData {
     };
   }
 
+  if (name === 'damage' || name === 'history-protected' || name === 'history-unprotected' || name === 'history-unrestorable' || name === 'history-stale-restore') {
+    const v1: VersionSummary = {
+      versionId: '01JHXK000000000000000000V1',
+      at: '2026-12-03T09:10:00.000Z',
+      actor: null,
+      source: 'baseline',
+      changedFields: ['description', 'summary', 'labels', 'priority'],
+      isCurrent: false,
+      restorable: name !== 'history-unrestorable',
+    };
+    const v2: VersionSummary = {
+      versionId: '01JHXK000000000000000000V2',
+      at: NOW,
+      actor: { accountId: 'user-2', displayName: 'Alex', kind: 'person' },
+      source: 'event',
+      changedFields: ['description'],
+      damage: {
+        fields: ['description'],
+        lost: { media: 1, tables: 1 },
+        removedPct: 41.5,
+      },
+      isCurrent: true,
+      restorable: true,
+    };
+
+    const restoreDiff: GetVersionDiffRes = {
+      diff: [
+        {
+          field: 'description',
+          blocks: [
+            {
+              kind: 'inserted',
+              blockType: 'paragraph',
+              lines: [{ op: 'ins', after: 'Restored checkout diagram and test table.' }],
+            },
+          ],
+        },
+        {
+          field: 'summary',
+          before: 'Checkout fails',
+          after: 'Checkout fails on Safari',
+        },
+      ],
+      preserve: { ...DEFAULT_PRESERVE, removedPct: 0 },
+      currentTokens: { description: 'tok-cur-desc', summary: 'tok-cur-sum' },
+      restorable: name !== 'history-unrestorable',
+    };
+
+    const prevDiff: GetVersionDiffRes = {
+      diff: [
+        {
+          field: 'description',
+          blocks: [
+            {
+              kind: 'deleted',
+              blockType: 'table',
+              lines: [{ op: 'del', before: 'Browser | Result | Safari 17 | Works' }],
+            },
+          ],
+        },
+      ],
+      preserve: { ...DEFAULT_PRESERVE, lost: { tables: 1, media: 1 }, removedPct: 41.5 },
+      currentTokens: { description: 'tok-cur-desc' },
+      restorable: true,
+    };
+
+    const versionDiffs: MockScenarioData['versionDiffs'] = {
+      [v1.versionId]: {
+        previous: { diff: [], preserve: { ...DEFAULT_PRESERVE, removedPct: 0 }, currentTokens: baseIssueState.currentTokens, restorable: v1.restorable },
+        current: restoreDiff,
+      },
+      [v2.versionId]: {
+        previous: prevDiff,
+        current: { diff: [], preserve: { ...DEFAULT_PRESERVE, removedPct: 0 }, currentTokens: baseIssueState.currentTokens, restorable: true },
+      },
+    };
+
+    const isUnprotected = name === 'history-unprotected';
+    const hasDamage = name === 'damage' || name === 'history-stale-restore' || name === 'history-unrestorable';
+
+    return {
+      moduleKey: 'redline-issue-panel',
+      issueKey: 'SW-12',
+      homeState: baseHome,
+      issueState: {
+        ...baseIssueState,
+        open: [],
+        recent: [earlierSummary],
+        protection: isUnprotected
+          ? { protected: false }
+          : { protected: true, since: '2026-12-03T09:10:00.000Z', lastScanAt: NOW },
+        damage: hasDamage
+          ? {
+              issueId: '10012',
+              issueKey: 'SW-12',
+              versionId: v2.versionId,
+              previousVersionId: v1.versionId,
+              fields: ['description'],
+              lost: { media: 1, tables: 1 },
+              removedPct: 41.5,
+              actor: { accountId: 'user-2', displayName: 'Alex', kind: 'person' },
+              createdAt: NOW,
+            }
+          : null,
+      },
+      changesets,
+      versions: isUnprotected ? [] : [v2, v1],
+      versionDiffs,
+      staleOnNextRestore: name === 'history-stale-restore',
+    };
+  }
+
   return {
     moduleKey: 'redline-issue-panel',
     issueKey: 'SW-12',
     homeState: baseHome,
     issueState: baseIssueState,
     changesets,
+    versions: [],
+    versionDiffs: {},
   };
 }
 
