@@ -1,0 +1,50 @@
+{
+  "name": "15-inline-card-lost-below-threshold",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ref "
+          },
+          {
+            "type": "inlineCard",
+            "attrs": {
+              "url": "https://example.com/1"
+            }
+          },
+          {
+            "type": "text",
+            "text": " keeps remaining words clearly long enough across this paragraph to stay well below the thirty percent damage threshold cleanly."
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Ref  keeps remaining words clearly long enough across this paragraph to stay well below the thirty percent damage threshold cleanly."
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {
+      "links": 1
+    }
+  }
+}
