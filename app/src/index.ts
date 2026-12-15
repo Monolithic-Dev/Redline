@@ -12,10 +12,5 @@ export {
   withdrawChangesetTool,
 } from './rovo/tools.js';
 
-export const onIssueUpdated = async (event: unknown) => {
-  return { ok: true, event };
-};
-
-export const scheduledScan = async () => {
-  return { statusCode: 204 };
-};
+export { onIssueUpdated } from './triggers/on-issue-updated.js';
+export { scheduledScan } from './triggers/scheduled-scan.js';

@@ -3,6 +3,7 @@ import { makeChangesetResolvers } from './changesets.js';
 import type { DepsFactory, GuardedHandler } from './guard.js';
 import { makeHomeResolvers } from './home.js';
 import { makeIssueResolvers } from './issue.js';
+import { makeSafetyResolvers } from './safety.js';
 
 export const ALL_22_RESOLVERS = [
   'getHomeState',
@@ -40,12 +41,20 @@ export const registeredNames = [
   'withdrawChangeset',
   'revertChangeset',
   'createSample',
+  'protectIssue',
+  'unprotectIssue',
+  'listVersions',
+  'getVersionDiff',
+  'restoreVersion',
+  'dismissDamage',
+  'scanNow',
 ] as const;
 
 export function createResolvers(depsFactory?: DepsFactory) {
   const home = makeHomeResolvers(depsFactory);
   const issue = makeIssueResolvers(depsFactory);
   const changesets = makeChangesetResolvers(depsFactory);
+  const safety = makeSafetyResolvers(depsFactory);
 
   const handlers: Record<(typeof registeredNames)[number], GuardedHandler<unknown>> = {
     getHomeState: home.getHomeState,
@@ -58,6 +67,13 @@ export function createResolvers(depsFactory?: DepsFactory) {
     withdrawChangeset: changesets.withdrawChangeset,
     revertChangeset: changesets.revertChangeset,
     createSample: home.createSample,
+    protectIssue: safety.protectIssue,
+    unprotectIssue: safety.unprotectIssue,
+    listVersions: safety.listVersions,
+    getVersionDiff: safety.getVersionDiff,
+    restoreVersion: safety.restoreVersion,
+    dismissDamage: safety.dismissDamage,
+    scanNow: safety.scanNow,
   };
 
   const r = new Resolver();
