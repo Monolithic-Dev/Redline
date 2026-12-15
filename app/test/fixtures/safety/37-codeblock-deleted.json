@@ -1,0 +1,53 @@
+{
+  "name": "37-codeblock-deleted",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "heading",
+        "attrs": {
+          "level": 2
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Logs"
+          }
+        ]
+      },
+      {
+        "type": "codeBlock",
+        "content": [
+          {
+            "type": "text",
+            "text": "Error: connection timed out after 5000ms on primary replica"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "heading",
+        "attrs": {
+          "level": 2
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Logs"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {}
+  }
+}
