@@ -1,0 +1,52 @@
+{
+  "name": "02-media-inline-removed",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Inline file "
+          },
+          {
+            "type": "mediaInline",
+            "attrs": {
+              "id": "mi1",
+              "type": "file",
+              "collection": "att"
+            }
+          },
+          {
+            "type": "text",
+            "text": " end"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Inline file end"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "media": 1
+    }
+  }
+}
