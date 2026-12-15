@@ -215,4 +215,78 @@ describe('authorization matrix for core resolvers (T-B07)', () => {
     ).toMatchObject({ ok: true, data: { issueKey: expect.stringMatching(/^SW-/) } });
     expect(issue.key).toBe('SW-12');
   });
+
+  it('authz: safety-net resolvers enforce Browse, Edit, and project-admin permissions', async () => {
+    const { env, handlers } = setupAuthzEnv();
+    await env.store.set(keys.cfg('SW'), {
+      schema: 1,
+      projectKey: 'SW',
+      reviewMode: 'review_all',
+      allowSelfMerge: true,
+      safetyNetEnabled: true,
+      damageRemovedPct: 30,
+      retentionDays: 90,
+      updatedAt: env.clock.now().toISOString(),
+      scan: {},
+    });
+    env.jira.setProjectPermissions('user-1', 'SW', { browse: true, admin: false, create: true });
+    env.jira.setProjectPermissions('admin-1', 'SW', { browse: true, admin: true, create: true });
+
+    // No browse -> ISSUE_NOT_FOUND
+    for (const op of ['protectIssue', 'unprotectIssue', 'listVersions', 'dismissDamage'] as const) {
+      const res = await handlers[op]({
+        payload: { issueKey: 'SW-12' },
+        context: { accountId: 'viewer-other' },
+      });
+      expect(res).toMatchObject({ ok: false, error: { code: 'ISSUE_NOT_FOUND' } });
+    }
+
+    // Browse-only cannot mutate protection, dismiss, restore, or scan issue
+    for (const op of ['protectIssue', 'unprotectIssue', 'dismissDamage', 'scanNow'] as const) {
+      const res = await handlers[op]({
+        payload: { issueKey: 'SW-12' },
+        context: { accountId: 'viewer-1' },
+      });
+      expect(res).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'edit' } } });
+    }
+
+    // Editor protects issue; Browse-only CAN listVersions & getVersionDiff
+    const protRes = await handlers.protectIssue({
+      payload: { issueKey: 'SW-12' },
+      context: { accountId: 'user-1' },
+    });
+    expect(protRes).toMatchObject({ ok: true, data: { protected: true } });
+    const verId = protRes.ok ? (protRes.data as { versionId: string }).versionId : '';
+
+    const listViewer = await handlers.listVersions({
+      payload: { issueKey: 'SW-12' },
+      context: { accountId: 'viewer-1' },
+    });
+    expect(listViewer).toMatchObject({ ok: true });
+
+    const diffViewer = await handlers.getVersionDiff({
+      payload: { issueKey: 'SW-12', versionId: verId },
+      context: { accountId: 'viewer-1' },
+    });
+    expect(diffViewer).toMatchObject({ ok: true });
+
+    const restoreDenied = await handlers.restoreVersion({
+      payload: { issueKey: 'SW-12', versionId: verId, expectedCurrentTokens: {} },
+      context: { accountId: 'viewer-1' },
+    });
+    expect(restoreDenied).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'edit' } } });
+
+    // Project scanNow requires project admin
+    const projScanDenied = await handlers.scanNow({
+      payload: { projectKey: 'SW', mode: 'scan' },
+      context: { accountId: 'user-1' },
+    });
+    expect(projScanDenied).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED', details: { needs: 'project-admin' } } });
+
+    const projScanAllowed = await handlers.scanNow({
+      payload: { projectKey: 'SW', mode: 'scan' },
+      context: { accountId: 'admin-1' },
+    });
+    expect(projScanAllowed).toMatchObject({ ok: true });
+  });
 });

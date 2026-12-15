@@ -109,7 +109,7 @@ describe('guard wrapper and resolver registry (T-B07)', () => {
   it('resolvers: every registered name is one of the 22 in data-model.md', () => {
     const md = readFileSync(DATA_MODEL_PATH, 'utf8');
     const reg = createResolvers();
-    expect(reg.registeredNames.length).toBe(10);
+    expect(reg.registeredNames.length).toBe(17);
     for (const name of registeredNames) {
       expect(ALL_22_RESOLVERS).toContain(name);
       expect(md).toContain(`\`${name}\``);
