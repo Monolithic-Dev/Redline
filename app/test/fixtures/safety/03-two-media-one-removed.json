@@ -1,0 +1,89 @@
+{
+  "name": "03-two-media-one-removed",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "mediaSingle",
+        "attrs": {
+          "layout": "center"
+        },
+        "content": [
+          {
+            "type": "media",
+            "attrs": {
+              "id": "m1",
+              "type": "file",
+              "collection": "att"
+            }
+          }
+        ]
+      },
+      {
+        "type": "mediaSingle",
+        "attrs": {
+          "layout": "center"
+        },
+        "content": [
+          {
+            "type": "media",
+            "attrs": {
+              "id": "m2",
+              "type": "file",
+              "collection": "att"
+            }
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Keep"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "mediaSingle",
+        "attrs": {
+          "layout": "center"
+        },
+        "content": [
+          {
+            "type": "media",
+            "attrs": {
+              "id": "m1",
+              "type": "file",
+              "collection": "att"
+            }
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Keep"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "media": 1
+    },
+    "removedPct": 0
+  }
+}
