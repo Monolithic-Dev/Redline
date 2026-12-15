@@ -1,0 +1,64 @@
+{
+  "name": "08-two-mentions-one-lost",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u1",
+              "text": "@A",
+              "accessLevel": ""
+            }
+          },
+          {
+            "type": "text",
+            "text": " and "
+          },
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u2",
+              "text": "@B",
+              "accessLevel": ""
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "mention",
+            "attrs": {
+              "id": "u1",
+              "text": "@A",
+              "accessLevel": ""
+            }
+          },
+          {
+            "type": "text",
+            "text": " and "
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": true,
+    "lost": {
+      "mentions": 1
+    }
+  }
+}
