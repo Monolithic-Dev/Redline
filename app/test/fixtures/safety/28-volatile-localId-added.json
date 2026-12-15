@@ -1,0 +1,42 @@
+{
+  "name": "28-volatile-localId-added",
+  "thresholdPct": 30,
+  "before": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "content": [
+          {
+            "type": "text",
+            "text": "Paragraph text untouched"
+          }
+        ]
+      }
+    ]
+  },
+  "after": {
+    "type": "doc",
+    "version": 1,
+    "content": [
+      {
+        "type": "paragraph",
+        "attrs": {
+          "localId": "loc-123"
+        },
+        "content": [
+          {
+            "type": "text",
+            "text": "Paragraph text untouched"
+          }
+        ]
+      }
+    ]
+  },
+  "expect": {
+    "damage": false,
+    "lost": {},
+    "removedPct": 0
+  }
+}
