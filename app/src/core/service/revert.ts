@@ -4,8 +4,8 @@ import { planRevert } from '../adf/patches.js';
 import type { RevertReq, RevertRes } from '../api.js';
 import { RedlineError } from '../errors.js';
 import { keys } from '../keys.js';
-import { MAX_VERSIONS_PER_ISSUE } from '../limits.js';
 import type { Deps, FieldWrite } from '../ports.js';
+import { recordVersion, type StoreTxOp } from '../safety/versions.js';
 import type {
   Actor,
   Changeset,
@@ -13,17 +13,13 @@ import type {
   FieldSet,
   LastWrite,
   ProtRecord,
-  SnapshotRecord,
   Tokens,
-  VersionRecord,
 } from '../types.js';
-import { SCHEMA } from '../version.js';
 import { parseChangesetId, recordMetric } from './authorize.js';
 import {
   acquireLock,
   clearIntent,
   issueToFieldSet,
-  listAllByPrefix,
   releaseLock,
   tokensForFieldSet,
   writeIntent,
@@ -296,62 +292,26 @@ export async function revert(
       ],
     };
 
-    // Step 9: Finalize
-    const txOps: Array<
-      { op: 'set'; key: string; value: unknown; ttlSeconds?: number } | { op: 'delete'; key: string }
-    > = [{ op: 'set', key: csKey, value: revertedCs }];
+    // Step 9: Finalize in one transact (plus version record when protected)
+    const baseTxOps: StoreTxOp[] = [{ op: 'set', key: csKey, value: revertedCs }];
 
     const prot = await deps.store.get<ProtRecord>(keys.prot(issueId));
     if (prot) {
-      const versionId = deps.ids.ulid();
-      const allBackTokens = tokensForFieldSet(backFs);
-      const verRecord: VersionRecord = {
-        schema: SCHEMA,
-        versionId,
-        issueId,
-        issueKey: backIssue.key,
-        at: nowIso,
-        jiraUpdated: backIssue.updated,
-        tokens: allBackTokens,
-        actor,
-        source: 'redline-revert',
-        changedFields: writtenFields,
-        changesetId: cs.id,
-      };
-      txOps.push({ op: 'set', key: keys.ver(issueId, versionId), value: verRecord });
-      txOps.push({
-        op: 'set',
-        key: keys.vlast(issueId),
-        value: { versionId, tokens: allBackTokens, at: nowIso },
-      });
-
-      for (const f of writtenFields) {
-        const tok = allBackTokens[f];
-        if (!tok) continue;
-        const valueJson = JSON.stringify(backFs[f]);
-        const bytes = new TextEncoder().encode(valueJson).length;
-        const snap: SnapshotRecord = {
-          token: tok,
-          field: f,
-          valueJson,
-          bytes,
-          createdAt: nowIso,
-          lastRefAt: nowIso,
-        };
-        txOps.push({ op: 'set', key: keys.snap(tok), value: snap });
-      }
-    }
-
-    await deps.store.transact(txOps);
-
-    if (prot) {
-      const versions = await listAllByPrefix<VersionRecord>(deps, keys.prefix('ver', issueId), 200);
-      if (versions.length > MAX_VERSIONS_PER_ISSUE) {
-        const excess = versions.slice(0, versions.length - MAX_VERSIONS_PER_ISSUE);
-        for (const oldVer of excess) {
-          await deps.store.delete(oldVer.key);
-        }
-      }
+      await recordVersion(
+        deps,
+        {
+          issue: backIssue,
+          fs: backFs,
+          actor,
+          source: 'redline-revert',
+          changedFields: writtenFields,
+          changesetId: cs.id,
+          skipIfUnchanged: false,
+        },
+        baseTxOps
+      );
+    } else {
+      await deps.store.transact(baseTxOps);
     }
 
     await deps.store.set(
