@@ -77,4 +77,33 @@ test.describe('T-E05 Settings page UI (S7, S8)', () => {
     const axe = await new AxeBuilder({ page }).analyze();
     expect(axe.violations).toEqual([]);
   });
+
+  test('ui settings: audit summary lists each merged changeset with proposer, agent and approver', async ({
+    page,
+  }) => {
+    await page.goto(`${SETTINGS_URL}?scenario=admin`);
+    await expect(page.getByTestId('btn-audit-report')).toBeEnabled();
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('btn-audit-report').click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toContain('-audit-report.md');
+
+    const preview = page.getByTestId('audit-report-preview');
+    await expect(preview).toBeVisible();
+    await expect(page.getByTestId('audit-row')).toHaveCount(2);
+
+    const text = await preview.innerText();
+    expect(text).toContain('SW-12');
+    expect(text).toContain('TrustedBot');
+    expect(text).toContain('Rk');
+    expect(text).toContain('Alex Reviewer');
+    expect(text).toContain('merged');
+    expect(text).toContain('Sam Lead');
+    expect(text).toContain('reverted');
+    expect(text).not.toContain('valueJson');
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+  });
 });

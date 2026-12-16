@@ -12,6 +12,76 @@ import type {
 } from '../../../src/core/api';
 import { LimitsLink } from '../../panel/src/components/LimitsLink';
 
+interface AuditRow {
+  id: string;
+  issueKey: string;
+  proposer: string;
+  agent: string;
+  approver: string;
+  riskTier: string;
+  status: string;
+  at: string;
+}
+
+interface ExportedChangesetShape {
+  id?: string;
+  issueKey?: string;
+  agentName?: string | null;
+  proposedBy?: { displayName?: string; accountId?: string };
+  risk?: { tier?: string };
+  status?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  merge?: { by?: { displayName?: string; accountId?: string }; at?: string };
+  revert?: { by?: { displayName?: string; accountId?: string }; at?: string };
+  review?: { by?: { displayName?: string; accountId?: string }; at?: string };
+}
+
+function actorLabel(actor?: { displayName?: string; accountId?: string }): string {
+  if (!actor) return '—';
+  return actor.displayName?.trim() || actor.accountId?.trim() || 'someone';
+}
+
+function buildAuditRows(jsonStr: string): AuditRow[] {
+  try {
+    const parsed = JSON.parse(jsonStr) as { changesets?: ExportedChangesetShape[] };
+    const list = Array.isArray(parsed.changesets) ? parsed.changesets : [];
+    return list.map((cs) => {
+      const approver =
+        cs.merge?.by && cs.revert?.by
+          ? `${actorLabel(cs.merge.by)} (undone by ${actorLabel(cs.revert.by)})`
+          : actorLabel(cs.revert?.by ?? cs.merge?.by ?? cs.review?.by);
+      const at = cs.revert?.at ?? cs.merge?.at ?? cs.review?.at ?? cs.updatedAt ?? cs.createdAt ?? '';
+      return {
+        id: String(cs.id ?? ''),
+        issueKey: String(cs.issueKey ?? ''),
+        proposer: actorLabel(cs.proposedBy),
+        agent: cs.agentName?.trim() || '—',
+        approver,
+        riskTier: String(cs.risk?.tier ?? 'unknown'),
+        status: String(cs.status ?? 'unknown'),
+        at,
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
+function formatAuditMarkdown(projectKey: string, rows: AuditRow[]): string {
+  const header = [
+    `# Redline Audit Report — Project ${projectKey}`,
+    '',
+    '| Issue | Agent | Proposer | Reviewer / Approver | Risk | Status | At (UTC) |',
+    '|---|---|---|---|---|---|---|',
+  ];
+  const body = rows.map(
+    (r) =>
+      `| ${r.issueKey} | ${r.agent} | ${r.proposer} | ${r.approver} | ${r.riskTier} | ${r.status} | ${r.at} |`
+  );
+  return [...header, ...body, ''].join('\n');
+}
+
 async function callResolver<T>(name: string, payload: Record<string, unknown>): Promise<ApiResult<T> | null> {
   try {
     const raw = await invoke<ApiResult<T>>(name, payload);
@@ -45,6 +115,7 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
   const [purgeConfirm, setPurgeConfirm] = useState('');
   const [purgeStatus, setPurgeStatus] = useState<string | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsRes | null>(null);
+  const [auditRows, setAuditRows] = useState<AuditRow[] | null>(null);
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
@@ -175,6 +246,35 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
     a.remove();
     URL.revokeObjectURL(url);
     setStatusMessage(`Exported ${res.data.changesets} changeset(s) and ${res.data.versions} version(s).`);
+  };
+
+  const handleAuditReport = async () => {
+    setBusy('audit');
+    setErrorMessage(null);
+    setStatusMessage(null);
+    const res = await callResolver<ExportHistoryRes>('exportHistory', { projectKey });
+    setBusy(null);
+    if (!res) {
+      setErrorMessage('Audit report generation failed.');
+      return;
+    }
+    if (!res.ok) {
+      setErrorMessage(res.error.message);
+      return;
+    }
+    const rows = buildAuditRows(res.data.json);
+    setAuditRows(rows);
+    const md = formatAuditMarkdown(projectKey, rows);
+    const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `redline-${projectKey}-audit-report.md`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setStatusMessage(`Generated audit report (${rows.length} entry/entries).`);
   };
 
   const handlePurge = async (scope: 'expired' | 'all') => {
@@ -399,6 +499,15 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
           <button
             type="button"
             className="rl-btn rl-btn--secondary"
+            data-testid="btn-audit-report"
+            disabled={controlsDisabled}
+            onClick={() => void handleAuditReport()}
+          >
+            {busy === 'audit' ? 'Preparing…' : 'Download audit report'}
+          </button>
+          <button
+            type="button"
+            className="rl-btn rl-btn--secondary"
             data-testid="btn-purge-expired"
             disabled={controlsDisabled}
             onClick={() => void handlePurge('expired')}
@@ -430,6 +539,42 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
             </button>
           </div>
           {purgeStatus && <div role="status">{purgeStatus}</div>}
+
+          {auditRows && (
+            <div data-testid="audit-report-preview">
+              <h3>Audit trail ({auditRows.length})</h3>
+              {auditRows.length === 0 ? (
+                <p>No recorded changesets in this export.</p>
+              ) : (
+                <table className="rl-table">
+                  <thead>
+                    <tr>
+                      <th>Issue</th>
+                      <th>Agent</th>
+                      <th>Proposer</th>
+                      <th>Approver</th>
+                      <th>Risk</th>
+                      <th>Status</th>
+                      <th>At</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {auditRows.map((row) => (
+                      <tr key={row.id || `${row.issueKey}-${row.at}`} data-testid="audit-row">
+                        <td>{row.issueKey}</td>
+                        <td>{row.agent}</td>
+                        <td>{row.proposer}</td>
+                        <td>{row.approver}</td>
+                        <td>{row.riskTier}</td>
+                        <td>{row.status}</td>
+                        <td>{row.at}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
