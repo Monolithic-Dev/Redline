@@ -132,10 +132,64 @@ export async function invoke<T = unknown>(
           },
         } as T;
       }
-      const json = JSON.stringify({ exportVersion: 1, projectKey: payload.projectKey ?? 'SW', config: settingsState, changesets: [], versions: [] }, null, 2);
+      const sampleChangesets = [
+        {
+          schema: 1,
+          id: 'cs_10012_01JHXAUDIT0000000000000001',
+          issueId: '10012',
+          issueKey: 'SW-12',
+          projectKey: payload.projectKey ?? 'SW',
+          status: 'merged',
+          via: 'rovo',
+          agentName: 'TrustedBot',
+          proposedBy: { accountId: 'user-1', displayName: 'Rk' },
+          rationale: 'Tighten repro steps',
+          risk: { tier: 'medium', reasons: ['INSERTED_BLOCK'] },
+          createdAt: '2026-12-10T09:00:00.000Z',
+          updatedAt: '2026-12-10T09:05:00.000Z',
+          merge: {
+            by: { accountId: 'user-2', displayName: 'Alex Reviewer' },
+            at: '2026-12-10T09:05:00.000Z',
+          },
+        },
+        {
+          schema: 1,
+          id: 'cs_10013_01JHXAUDIT0000000000000002',
+          issueId: '10013',
+          issueKey: 'SW-13',
+          projectKey: payload.projectKey ?? 'SW',
+          status: 'reverted',
+          via: 'mcp',
+          agentName: 'HelperAgent',
+          proposedBy: { accountId: 'user-3', displayName: 'Priya Dev' },
+          rationale: 'Update priority',
+          risk: { tier: 'low', reasons: [] },
+          createdAt: '2026-12-11T11:00:00.000Z',
+          updatedAt: '2026-12-11T11:15:00.000Z',
+          merge: {
+            by: { accountId: 'user-2', displayName: 'Alex Reviewer' },
+            at: '2026-12-11T11:05:00.000Z',
+          },
+          revert: {
+            by: { accountId: 'admin-1', displayName: 'Sam Lead' },
+            at: '2026-12-11T11:15:00.000Z',
+          },
+        },
+      ];
+      const json = JSON.stringify(
+        {
+          exportVersion: 1,
+          projectKey: payload.projectKey ?? 'SW',
+          config: settingsState,
+          changesets: sampleChangesets,
+          versions: [],
+        },
+        null,
+        2
+      );
       const res: ApiResult<ExportHistoryRes> = {
         ok: true,
-        data: { json, bytes: json.length, changesets: 0, versions: 0 },
+        data: { json, bytes: json.length, changesets: sampleChangesets.length, versions: 0 },
       };
       return res as T;
     }
