@@ -1,7 +1,5 @@
-import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LozengeAppearance } from '../strings';
-import { LIMITS_BULLETS } from '../strings';
 
 export interface ButtonProps {
   children: ReactNode;
@@ -98,27 +96,4 @@ export function Spinner({ label = 'Loading…', testId }: { label?: string; test
   );
 }
 
-export function LimitsLink() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div>
-      <Button
-        variant="link"
-        testId="limits-link"
-        onClick={() => setOpen((prev) => !prev)}
-      >
-        What Redline does not do
-      </Button>
-      {open && (
-        <div className="rl-card" data-testid="limits-content">
-          <strong>Limits and guarantees</strong>
-          <ul>
-            {LIMITS_BULLETS.map((bullet) => (
-              <li key={bullet}>{bullet}</li>
-            ))}
-          </ul>
-        </div>
-      )}
-    </div>
-  );
-}
+export { LimitsLink } from './LimitsLink';

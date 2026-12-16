@@ -13,12 +13,13 @@ import { DiffView } from '../components/DiffView';
 import { EmptyState } from '../components/EmptyState';
 import type { ErrorState } from '../components/ErrorBanner';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { LimitsLink } from '../components/LimitsLink';
 import { PreservePill } from '../components/PreservePill';
 import { ProposalCard } from '../components/ProposalCard';
 import { RevertDialog } from '../components/RevertDialog';
 import { RiskLozenge, RiskReasonsList } from '../components/RiskLozenge';
 import { Timeline } from '../components/Timeline';
-import { Button, LimitsLink, Lozenge, SectionMessage, Spinner } from '../components/ui';
+import { Button, Lozenge, SectionMessage, Spinner } from '../components/ui';
 import { STATUS_APPEARANCE, STATUS_LABELS, VIA_LABELS } from '../strings';
 import { HistoryTab } from './HistoryTab';
 
@@ -287,7 +288,6 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
           {issueState && <span> — {issueState.issue.key}</span>}
         </div>
         <div className="rl-actions">
-          <LimitsLink />
           <Button
             variant="secondary"
             testId="panel-refresh"
@@ -681,6 +681,10 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
           )}
         </section>
       )}
+
+      <footer>
+        <LimitsLink />
+      </footer>
     </main>
   );
 }
