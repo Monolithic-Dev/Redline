@@ -83,7 +83,7 @@ Tested offline across deterministic unit, property, fuzz, and UI suites (`app/`)
 - **3,000+** property runs (`P2`: 1,000 valid-ADF checks, `P4`: 1,000 merge/revert round-trips, `P5`: 1,000 concurrent non-overlapping revert survival checks, plus `P1`/`P3`/`P6`/`P9`)
 - **520** injected interleaving schedules (`0` silent overwrites, `42` flagged after write)
 - **14** idempotency scenarios and **40** safety-net damage-detection pairs (`40` passed)
-- **52** Vitest files (`357` passing tests, `89.66%` lines / `96.7%` functions / `76.31%` branches on `src/core/**`) and **28** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
+- **53** Vitest files (`361` passing tests, `89.66%` lines / `96.7%` functions / `76.31%` branches on `src/core/**`) and **28** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
 - **Offline benchmark corpus (`T-E06`):** across all **30** seeded golden specs on `FakeJira`, `0` of `30` Redline edits lost non-target rich-text nodes while our own naive Markdown round-trip control lost nodes on structured documents. Live Jira Cloud site runs (`bench:seed`, `bench:control`, `bench:redline -- --interleave 30`, `bench:report`) await site credentials in `app/.env`.
 
 Run `npm test` in `app/`.
