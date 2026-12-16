@@ -278,4 +278,29 @@ describe('safety scan, backfill, purge, and scheduled trigger (T-E02)', () => {
     expect(out.statusCode).toBe(204);
     expect(out.scanned).toBeGreaterThanOrEqual(1);
   });
+
+  it('E-K01 Retention', async () => {
+    const env = makeTestEnv();
+    await enableSafetyNet(env);
+
+    await env.store.set(keys.lock('10012'), { holder: 'h', at: env.clock.now().toISOString() }, { ttlSeconds: 90 });
+    await env.store.set(keys.lastwrite('10012'), { kind: 'merge', status: 'pending' }, { ttlSeconds: 3600 });
+    await env.store.set(keys.req('r1'), { state: 'done', inputHash: 'x', at: env.clock.now().toISOString() }, { ttlSeconds: 86_400 });
+    await env.store.set(keys.metrics('20261203'), { day: '20261203', counters: { a: 1 } }, { ttlSeconds: 35 * 86_400 });
+
+    env.clock.advance(91);
+    expect(await env.store.get(keys.lock('10012'))).toBeUndefined();
+    expect(await env.store.get(keys.lastwrite('10012'))).toBeDefined();
+
+    env.clock.advance(3600);
+    expect(await env.store.get(keys.lastwrite('10012'))).toBeUndefined();
+    expect(await env.store.get(keys.req('r1'))).toBeDefined();
+
+    env.clock.advance(86_400);
+    expect(await env.store.get(keys.req('r1'))).toBeUndefined();
+    expect(await env.store.get(keys.metrics('20261203'))).toBeDefined();
+
+    env.clock.advance(35 * 86_400);
+    expect(await env.store.get(keys.metrics('20261203'))).toBeUndefined();
+  });
 });

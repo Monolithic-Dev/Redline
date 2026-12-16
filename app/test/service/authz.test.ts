@@ -289,4 +289,51 @@ describe('authorization matrix for core resolvers (T-B07)', () => {
     });
     expect(projScanAllowed).toMatchObject({ ok: true });
   });
+
+  it('authz: settings and admin resolvers enforce Browse and project-admin permissions', async () => {
+    const { handlers } = setupAuthzEnv();
+
+    // Non-member cannot browse project -> getSettings gives INVALID_INPUT
+    const noBrowse = await handlers.getSettings({
+      payload: { projectKey: 'SW' },
+      context: { accountId: 'viewer-other' },
+    });
+    expect(noBrowse).toMatchObject({ ok: false, error: { code: 'INVALID_INPUT' } });
+
+    // Browse-only member can read getSettings with isAdmin: false
+    const readViewer = await handlers.getSettings({
+      payload: { projectKey: 'SW' },
+      context: { accountId: 'viewer-1' },
+    });
+    expect(readViewer).toMatchObject({ ok: true, data: { isAdmin: false } });
+
+    // Non-admin cannot saveSettings, exportHistory, purgeData, or getDiagnostics
+    expect(
+      await handlers.saveSettings({
+        payload: {
+          projectKey: 'SW',
+          settings: {
+            reviewMode: 'review_all',
+            allowSelfMerge: true,
+            safetyNetEnabled: false,
+            damageRemovedPct: 30,
+            retentionDays: 90,
+          },
+        },
+        context: { accountId: 'viewer-1' },
+      })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+    expect(
+      await handlers.exportHistory({ payload: { projectKey: 'SW' }, context: { accountId: 'viewer-1' } })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+    expect(
+      await handlers.purgeData({
+        payload: { projectKey: 'SW', scope: 'expired' },
+        context: { accountId: 'viewer-1' },
+      })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+    expect(
+      await handlers.getDiagnostics({ payload: { projectKey: 'SW' }, context: { accountId: 'viewer-1' } })
+    ).toMatchObject({ ok: false, error: { code: 'PERMISSION_DENIED' } });
+  });
 });
