@@ -53,6 +53,20 @@ export interface ApiError {
 
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
+export interface NaiveLossReport {
+  media: number;
+  mentions: number;
+  links: number;
+  tables: number;
+  panels: number;
+  codeBlocks: number;
+  statuses: number;
+  dates: number;
+  emojis: number;
+  unknown: number;
+  totalLost: number;
+}
+
 export interface ChangesetSummary {
   id: string;
   issueKey: string;
@@ -68,6 +82,7 @@ export interface ChangesetSummary {
   updatedAt: string;
   partial?: boolean;
   interleaved?: boolean;
+  rejectComment?: string;
 }
 
 export interface ChangesetView {
@@ -78,6 +93,7 @@ export interface ChangesetView {
   opStates: OpState[];
   diff: FieldDiff[];
   preserve: PreserveReport;
+  naiveLoss?: NaiveLossReport;
   risk: { tier: RiskTier; reasons: RiskReasonCode[] };
   actions: {
     canMerge: boolean;
@@ -154,6 +170,8 @@ export interface HomeState {
   projects: { key: string; name: string }[];
   projectKey: string | null;
   open: ChangesetSummary[];
+  recent?: ChangesetSummary[];
+  protectedCount?: number;
   sampleIssues: { key: string; summary: string }[];
   app: { version: string; contract: string };
 }

@@ -107,3 +107,14 @@ This file records architecture decisions, deviations from specs, cut order choic
 ## Phase 9 Transition (Submission Draft Prep — Agent Deliverables)
 - Date: Wed 16 Dec 2026
 - Status: Agent text preparation (`T-F05` sections 4, 10, and 11 narration updates) complete in `docs/submission.md`; all `(Rk)` actions (`forge lint` auth, live `bench:seed`/`control`/`redline`/`report`, clean-site rehearsals R2/R3/R4, screenshots, YouTube video recording/upload, Devpost submit, and `v1.0.0`/`phase-8-done`/`submitted` tags) remain pending live Atlassian site/account access by Rk.
+
+---
+
+## 1.1.0 Win-Upgrades & Production Hardening Contract Note
+- Date: Wed 16 Dec 2026
+- Contract Invariance: Zero new Forge scopes, zero new resolvers (`22` unchanged), zero new KVS key families (`12` unchanged), zero new error codes (`20` unchanged), zero outbound network calls (`permissions.external` absent).
+- Additive Optional Response Fields (`docs/data-model.md`):
+  - `ChangesetView.naiveLoss?: NaiveLossReport` — counts of structured nodes (`media`, `mentions`, `links`, `tables`, `panels`, `codeBlocks`, `statuses`, `dates`, `emojis`, `unknown`, `totalLost`) that Redline preserves and our own naive text round-trip would drop on the same ops.
+  - `ChangesetSummary.rejectComment?: string` — optional normalized reviewer comment summary for rejected changesets.
+  - `HomeState.recent?: ChangesetSummary[]` (capped at `<= 100` Browse-visible project proposals) and `HomeState.protectedCount?: number` for the Home page agent scorecard and 5-step guided tour.
+- Feature Flags (`app/src/core/features.ts`): Added `naiveLossCard`, `agentScorecard`, `guidedTour`, `prReviewShortcuts`, and `auditReport` for single-line rollback control.
