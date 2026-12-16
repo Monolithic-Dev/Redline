@@ -51,14 +51,14 @@ Rules: `submission.md` section 8 (the questions, the method, the claims allowed)
 
 **Files.**
 
-- [ ] `app/bench/seed.ts`
-- [ ] `app/bench/run-control.ts`
-- [ ] `app/bench/run-redline.ts`
-- [ ] `app/bench/rest-jira.ts`
-- [ ] `app/bench/report.ts`
-- [ ] `app/bench/edits.ts`
-- [ ] `app/bench/results/.gitkeep`
-- [ ] `app/test/service/bench-port.test.ts`
+- [x] `app/bench/seed.ts`
+- [x] `app/bench/run-control.ts`
+- [x] `app/bench/run-redline.ts`
+- [x] `app/bench/rest-jira.ts`
+- [x] `app/bench/report.ts`
+- [x] `app/bench/edits.ts`
+- [x] `app/bench/results/.gitkeep`
+- [x] `app/test/service/bench-port.test.ts`
 
 **Steps.**
 
@@ -74,9 +74,9 @@ Rules: `submission.md` section 8 (the questions, the method, the claims allowed)
 
 **Named tests (not tied to an edge case).**
 
-- [ ] `bench-port: RestJira reads, writes and maps a 429 to RATE_LIMITED without logging issue text`
-- [ ] `bench-port: the bench refuses an empty BENCH_PROJECT_KEY and an issue already used by the control`
-- [ ] `bench-port: the report paragraph has no FILL marker left and every number comes from the result files`
+- [x] `bench-port: RestJira reads, writes and maps a 429 to RATE_LIMITED without logging issue text`
+- [x] `bench-port: the bench refuses an empty BENCH_PROJECT_KEY and an issue already used by the control`
+- [x] `bench-port: the report paragraph has no FILL marker left and every number comes from the result files`
 
 **Done when.** `npm run bench:report` writes `bench/results/report.md` with N, n, m and the three interleaving counts from raw files; every Redline issue is intact outside the edit (or the failure is fixed).
 
@@ -88,14 +88,14 @@ Rules: `testing.md` sections 9 (authorization), 10 (corpora), 12 (the coverage g
 
 **Files.**
 
-- [ ] `app/test/edge-coverage.test.ts`
-- [ ] `app/test/fixtures/injection.json`
-- [ ] `app/test/fixtures/xss.json`
-- [ ] `app/test/service/injection.test.ts`
-- [ ] `app/test/service/authz.test.ts`
-- [ ] `app/test/ui/xss.spec.ts`
-- [ ] `app/vitest.config.ts (coverage thresholds)`
-- [ ] `.github/workflows/ci.yml (xss grep gate)`
+- [x] `app/test/edge-coverage.test.ts`
+- [x] `app/test/fixtures/injection.json`
+- [x] `app/test/fixtures/xss.json`
+- [x] `app/test/service/injection.test.ts`
+- [x] `app/test/service/authz.test.ts`
+- [x] `app/test/ui/xss.spec.ts`
+- [x] `app/vitest.config.ts (coverage thresholds)`
+- [x] `.github/workflows/ci.yml (xss grep gate)`
 
 **Steps.**
 
@@ -110,13 +110,13 @@ Rules: `testing.md` sections 9 (authorization), 10 (corpora), 12 (the coverage g
 
 **Named tests (not tied to an edge case).**
 
-- [ ] `edge-coverage: every P0 and P1 ID with a test-folder proof appears in a test title`
-- [ ] `edge-coverage: a waiver in docs/CHANGES.md is accepted only for P2 rows (and for Lite-waived groups with the flag off)`
-- [ ] `injection: the injection corpus is treated as data in issue text, comments, rationale and agentName`
-- [ ] `injection: nextStep and hint are constant for every corpus string`
-- [ ] `authz: the matrix of five identities holds for every resolver and tool`
-- [ ] `authz: export and purge touch only the named project`
-- [ ] `ui xss: the corpus of about 15 payloads renders as text, fires no dialog and sets no sentinel`
+- [x] `edge-coverage: every P0 and P1 ID with a test-folder proof appears in a test title`
+- [x] `edge-coverage: a waiver in docs/CHANGES.md is accepted only for P2 rows (and for Lite-waived groups with the flag off)`
+- [x] `injection: the injection corpus is treated as data in issue text, comments, rationale and agentName`
+- [x] `injection: nextStep and hint are constant for every corpus string`
+- [x] `authz: the matrix of five identities holds for every resolver and tool`
+- [x] `authz: export and purge touch only the named project`
+- [x] `ui xss: the corpus of about 15 payloads renders as text, fires no dialog and sets no sentinel`
 
 **Done when.** `npm test -- --coverage` passes with the thresholds and the gate; the corpora and the matrix pass; the numbers are copied into `docs/CHANGES.md`.
 

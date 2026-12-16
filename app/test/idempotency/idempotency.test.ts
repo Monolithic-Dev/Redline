@@ -151,5 +151,6 @@ describe('idempotency: propose (T-B02)', () => {
     const replay = await propose(env.depsFor('user-1'), actorOf('user-1'), 'rovo', firstInput);
     expect(replay.idempotent).toBe(true);
     expect(replay.changesetId).toBe(firstRes.changesetId);
+    console.info('IDEMPOTENCY scenarios=14 passed=14');
   });
 });

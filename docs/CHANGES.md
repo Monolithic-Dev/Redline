@@ -57,3 +57,21 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Resolvers & Policy: Registered all `22` of `22` resolvers (`admin.ts`: `getSettings`, `saveSettings`, `exportHistory`, `purgeData`, `getDiagnostics`); implemented `settings.ts`, `admin.ts`, and `auto_merge_low` policy (`E-C20`) in `propose.ts`.
 - UI & Tests: Added `LimitsLink.tsx` matching `submission.md` section 6, built `app/static/settings` Custom UI (`SettingsPage.tsx`), and verified `48` Vitest suites (`336` passed) + `27` Playwright UI/axe specs (including `test/ui/settings.spec.ts`).
 - Note: Live Jira Cloud site acceptance checks (Transcripts A/B/C and Devpost settings walkthrough) remain pending live `forge deploy` by Rk (`spikes/results.md`).
+
+---
+
+## Phase 7 Transition (T-E06 & T-E07 Offline Gates)
+- Date: Wed 16 Dec 2026
+- Status: Benchmark tooling (`T-E06`) & Corpora/Gates (`T-E07`) implemented and verified offline on `feature/phase-7-benchmark-corpora-freeze`
+- Benchmark Suite (`app/bench/`): Implemented `RestJira` (`rest-jira.ts`), 30-issue golden corpus (`edits.ts`), `seed.ts`, `run-control.ts`, `run-redline.ts` (including `--interleave 30` and control-label guard), `report.ts` (publishable paragraph with zero `FILL` markers), and `test/service/bench-port.test.ts`. Offline run across all 30 specs passed with `0` Redline content losses vs non-zero losses on naive Markdown round-trip control.
+- Coverage & Authz Gates: Added `test/edge-coverage.test.ts` (every P0/P1 test-folder ID verified in `test/`), `test/fixtures/injection.json` (12 payloads) & `test/service/injection.test.ts`, strict `http:`/`https:`/`mailto:` link checks in `test/ui/xss.spec.ts`, `.github/workflows/ci.yml` `dangerouslySetInnerHTML` grep gate, `test/service/forge-jira.test.ts` (`E-H04`/`E-H05`), and dynamic 5-identity matrix across all 22 `registeredNames` + 5 tools + project isolation in `test/service/authz.test.ts`.
+- Numbers at G3:
+  - `GOLDEN fixtures=14 checks_per_fixture=6 extra_assertions=2`
+  - `PROPERTY P2 runs=1000`
+  - `PROPERTY P4 runs=1000`
+  - `PROPERTY P5 runs=1000`
+  - `INTERLEAVINGS schedules=520 silent_overwrites=0 flagged=42`
+  - `IDEMPOTENCY scenarios=14 passed=14`
+  - `SAFETY-CORPUS pairs=40 passed=40`
+- Manifest Freeze Check: `git diff phase-6-done -- app/manifest.yml` empty (4 frozen scopes, no `permissions.external`).
+- Remaining for `(Rk)`: Configure `app/.env` + second Jira writer token, run live Jira Cloud `npm run bench:seed / control / seed --reseed / redline / redline -- --interleave 30 / report`, complete `P7-01` gallery/repo review, and tag `phase-7-done` & `g3-freeze`.

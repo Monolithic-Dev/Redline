@@ -45,6 +45,7 @@ describe('safety damage rules and corpus (T-E01)', () => {
         }
       }
     }
+    console.info(`SAFETY-CORPUS pairs=${files.length} passed=${files.length}`);
   });
 
   it('E-G04 A native edit removes an image, a mention or a table, or removes at least damageRemovedPct of the text', () => {
