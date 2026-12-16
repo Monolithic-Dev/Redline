@@ -1,13 +1,15 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { applyResolved } from '../../src/core/adf/apply.js';
 import { blocksOf, fp8, makeBlockRef, parseBlockRef } from '../../src/core/adf/blocks.js';
-import { canonicalJson, tokenOf } from '../../src/core/adf/canonical.js';
+import { canonicalJson } from '../../src/core/adf/canonical.js';
 import { diffFields } from '../../src/core/adf/diff.js';
-import type { FieldSet } from '../../src/core/types.js';
+import { resolveOp } from '../../src/core/adf/resolve.js';
+import type { AdfDoc, FieldSet } from '../../src/core/types.js';
 import { adfDocArbitrary, blockArbitrary } from './adf-generators.js';
 
 describe('engine properties (T-A08 fast-check)', () => {
-  it('property: every produced document is valid ADF, at least 1000 runs (P2)', () => {
+  it('E-B12 property: every produced document is valid ADF with no empty text or heading hardBreaks, at least 1000 runs (P2)', () => {
     let runs = 0;
     fc.assert(
       fc.property(adfDocArbitrary, (doc) => {
@@ -20,6 +22,9 @@ describe('engine properties (T-A08 fast-check)', () => {
           expect(typeof block.type).toBe('string');
           if (block.content) {
             for (const child of block.content) {
+              if (block.type === 'heading') {
+                expect(child.type).not.toBe('hardBreak');
+              }
               if (child.type === 'text') {
                 expect(child.text).toBeDefined();
                 expect(child.text!.length).toBeGreaterThan(0);
@@ -30,7 +35,42 @@ describe('engine properties (T-A08 fast-check)', () => {
       }),
       { numRuns: 1000 }
     );
+    console.info(`PROPERTY P2 runs=${runs}`);
     expect(runs).toBe(1000);
+  });
+
+  it('E-A07 property: emoji, astral characters and combining marks keep valid UTF-16 offsets and lossless diff (P3)', () => {
+    const tokenArb = fc.constantFrom('🚀', '🧪', 'e\u0301', '東京', 'alpha', 'βeta');
+    let runs = 0;
+    fc.assert(
+      fc.property(tokenArb, tokenArb, tokenArb, (prefix, oldTok, newTok) => {
+        if (oldTok === newTok) return true;
+        runs++;
+        const find = `${prefix}::${oldTok}`;
+        const replace = `${prefix}::${newTok}`;
+        const beforeDoc: AdfDoc = {
+          version: 1,
+          type: 'doc',
+          content: [
+            {
+              type: 'paragraph',
+              content: [{ type: 'text', text: `Start ${find} end ${prefix} ok` }],
+            },
+          ],
+        };
+        const fs: FieldSet = { description: beforeDoc, summary: 'UTF16', labels: [], priority: null };
+        const next = applyResolved(fs, resolveOp(fs, { field: 'description', op: 'replace_text', find, replace }));
+        const txt = next.description.content[0]?.content?.[0]?.text ?? '';
+        // Valid UTF-16 (no lone surrogates created) & diff detects changed line cleanly
+        expect(Buffer.from(txt, 'utf8').toString('utf8')).toBe(txt);
+        expect(txt).toContain(replace);
+        const diffs = diffFields(fs, next);
+        expect(diffs.length).toBe(1);
+        return true;
+      }),
+      { numRuns: 200 }
+    );
+    expect(runs).toBeGreaterThan(100);
   });
 
   it('property: diff between identical states has no description diff (P1)', () => {

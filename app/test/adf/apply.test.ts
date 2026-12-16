@@ -66,7 +66,7 @@ describe('applyResolved and operations (T-A05)', () => {
     expect(nextState.description.content[2]).toBe(initialState.description.content[2]);
   });
 
-  it('apply: ops apply sequentially and each resolves against the previous result (I5)', () => {
+  it('E-A20 apply: ops apply sequentially and each resolves against the previous result (I5)', () => {
     const change1: Change = {
       field: 'description',
       op: 'replace_text',
