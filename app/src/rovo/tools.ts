@@ -10,7 +10,6 @@ import type { Deps } from '../core/ports.js';
 import {
   needView,
   parseChangesetId,
-  readProjectConfig,
   stripControlChars,
 } from '../core/service/authorize.js';
 import {
@@ -19,12 +18,10 @@ import {
   reconcile,
   tokensForFieldSet,
 } from '../core/service/lock.js';
-import { merge } from '../core/service/merge.js';
 import { planMerge } from '../core/service/plan.js';
 import { propose } from '../core/service/propose.js';
 import { withdraw } from '../core/service/reject.js';
-import { summarize } from '../core/service/summary.js';
-import { view, viewList } from '../core/service/view.js';
+import { viewList } from '../core/service/view.js';
 import type { Actor, Changeset, FieldDiff, Via } from '../core/types.js';
 import { SCHEMA } from '../core/version.js';
 
@@ -289,46 +286,14 @@ export function makeTools(depsFactory: ToolDepsFactory = (op) => makeDeps(op)) {
             ? parsed.baseTokensJson
             : JSON.stringify(parsed.baseTokensJson);
 
-      const res = await propose(
-        deps,
-        actor,
-        via,
-        {
-          issueKey,
-          rationale: parsed.rationale,
-          changesJson: changesJsonStr,
-          agent: parsed.agent,
-          requestId: parsed.requestId,
-          baseTokensJson: baseTokensJsonStr,
-        },
-        {
-          autoMergeFn: async (d, act, csId) => {
-            const { issueId } = parseChangesetId(csId);
-            const cs = await d.store.get<Changeset>(keys.cs(issueId, csId));
-            if (!cs || cs.risk.tier !== 'low') return;
-            const cfg = await readProjectConfig(d, cs.projectKey);
-            if (cfg.reviewMode !== 'auto_merge_low' || !cfg.allowSelfMerge) return;
-            const perms = await d.jira.asUser().getPermissions(cs.issueKey);
-            if (!perms.edit) return;
-            const curIssue = await d.jira.asUser().getIssue(cs.issueKey);
-            const v = await view(d, act, cs, curIssue, true);
-            try {
-              await merge(
-                d,
-                act,
-                {
-                  changesetId: csId,
-                  expectedCurrentTokens: v.currentTokens,
-                  expectedResultTokens: v.resultTokens,
-                },
-                { auto: true }
-              );
-            } catch {
-              // Auto-merge failure leaves proposal saved cleanly as proposed
-            }
-          },
-        }
-      );
+      const res = await propose(deps, actor, via, {
+        issueKey,
+        rationale: parsed.rationale,
+        changesJson: changesJsonStr,
+        agent: parsed.agent,
+        requestId: parsed.requestId,
+        baseTokensJson: baseTokensJsonStr,
+      });
 
       return { ...res };
     });

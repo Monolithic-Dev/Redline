@@ -27,7 +27,7 @@ import type {
   Via,
 } from '../types.js';
 import { SCHEMA } from '../version.js';
-import { needView, recordMetric, stripControlChars } from './authorize.js';
+import { needView, readProjectConfig, recordMetric, stripControlChars } from './authorize.js';
 import {
   acquireLock,
   claimRequest,
@@ -38,6 +38,7 @@ import {
   releaseRequestClaim,
   tokensForFieldSet,
 } from './lock.js';
+import { merge } from './merge.js';
 import { summaryLine } from './summary.js';
 
 const MAX_AGENT_NAME_CHARS = 60;
@@ -563,9 +564,33 @@ export async function propose(
     finalizedClaim = true;
     await recordMetric(deps, 'proposed');
 
-    // Auto-merge hook (T-E05 / policy)
-    if (deps.features.autoMerge && options?.autoMergeFn) {
-      await options.autoMergeFn(deps, actor, csId);
+    // Auto-merge policy (T-E05 / E-C20): only Low risk + auto_merge_low + Edit + allowSelfMerge
+    if (deps.features.autoMerge) {
+      if (options?.autoMergeFn) {
+        await options.autoMergeFn(deps, actor, csId);
+      } else if (risk.tier === 'low') {
+        const cfg = await readProjectConfig(deps, issue.projectKey);
+        if (cfg.reviewMode === 'auto_merge_low' && cfg.allowSelfMerge) {
+          const perms = await deps.jira.asUser().getPermissions(issue.key);
+          if (perms.edit) {
+            try {
+              await merge(
+                deps,
+                actor,
+                {
+                  changesetId: csId,
+                  expectedCurrentTokens: baseTokens,
+                  expectedResultTokens: tokensForFieldSet(working, touchedFields),
+                },
+                { auto: true }
+              );
+            } catch {
+              // Auto-merge failure still leaves the proposal saved cleanly as proposed
+            }
+          }
+        }
+      }
+
       const afterAuto = await deps.store.get<Changeset>(keys.cs(issue.id, csId));
       if (afterAuto && afterAuto.status === 'merged') {
         result = {
