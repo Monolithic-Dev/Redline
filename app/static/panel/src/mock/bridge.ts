@@ -26,7 +26,7 @@ export async function invoke<T = unknown>(
 ): Promise<T> {
   const s = ensureState();
   const params = getSearchParams();
-  const delayMs = params.get('slow') === '1' ? 120 : 10;
+  const delayMs = params.get('slow') === '1' ? 450 : 10;
   await new Promise((r) => setTimeout(r, delayMs));
 
   if (s.errorOnLoad && !loadErrorConsumed && (name === 'getIssueState' || name === 'getHomeState')) {

@@ -67,8 +67,6 @@ export function findInLeaves(
     context: string;
   }> = [];
 
-  const candidateLeaves: Array<{ ref: string; line: string; score: number }> = [];
-
   const searchBlocks = targetIndex !== undefined && blocks[targetIndex]
     ? [blocks[targetIndex]!]
     : blocks;
@@ -78,11 +76,6 @@ export function findInLeaves(
     const leaves = leavesOf(b.node);
     for (const l of leaves) {
       const hay = plainOf(l.leaf);
-      candidateLeaves.push({
-        ref: b.ref,
-        line: hay.slice(0, 120),
-        score: wordOverlapScore(hay, normalizedNeedle),
-      });
 
       // Find all overlapping matches
       let idx = hay.indexOf(normalizedNeedle);
@@ -108,6 +101,18 @@ export function findInLeaves(
   }
 
   if (matches.length === 0) {
+    const candidateLeaves: Array<{ ref: string; line: string; score: number }> = [];
+    for (const b of searchBlocks) {
+      if (!b) continue;
+      for (const l of leavesOf(b.node)) {
+        const hay = plainOf(l.leaf);
+        candidateLeaves.push({
+          ref: b.ref,
+          line: hay.slice(0, 120),
+          score: wordOverlapScore(hay, normalizedNeedle),
+        });
+      }
+    }
     candidateLeaves.sort((a, b) => b.score - a.score);
     const nearest = candidateLeaves.slice(0, 3).map((c) => ({
       ref: c.ref,
