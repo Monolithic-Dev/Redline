@@ -1,8 +1,7 @@
 import { useState } from 'react';
-import { LIMITS_BULLETS } from '../strings';
+import { LIMITS_BULLETS, SUBMISSION_LIMITS_TEXT } from '../strings';
 
-export const SUBMISSION_LIMITS_TEXT =
-  "Redline reviews changes that come through it. It cannot block edits made in Jira's editor, by automation, by other apps or by Atlassian's own tools; for protected issues it flags large losses afterwards.";
+export { SUBMISSION_LIMITS_TEXT };
 
 export function LimitsLink() {
   const [open, setOpen] = useState(false);
