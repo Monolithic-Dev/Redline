@@ -4,6 +4,7 @@ import { keys } from '../core/keys.js';
 import type { Deps } from '../core/ports.js';
 import { listAllByPrefix } from '../core/service/lock.js';
 import { createSample } from '../core/service/sample.js';
+import { countProtectedInProject } from '../core/service/settings.js';
 import { summarize } from '../core/service/summary.js';
 import type { Changeset } from '../core/types.js';
 import { CONTRACT_VERSION, SCHEMA } from '../core/version.js';
@@ -64,6 +65,37 @@ async function fetchVisibleOpenChangesets(
   return summaries;
 }
 
+async function fetchRecentProjectChangesets(
+  deps: Deps,
+  projectKey: string
+): Promise<ChangesetSummary[]> {
+  if (!deps.features.agentScorecard && !deps.features.guidedTour) return [];
+
+  const all = await listAllByPrefix<Changeset>(deps, keys.prefix('cs'), 400);
+  const inProject = all
+    .map((entry) => entry.value)
+    .filter((cs) => cs && cs.schema === SCHEMA && cs.projectKey === projectKey)
+    .sort((a, b) => (a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0))
+    .slice(0, 100);
+
+  if (inProject.length === 0) return [];
+
+  const visibleIds = new Set<string>();
+  const uniqueKeys = Array.from(new Set(inProject.map((c) => c.issueKey)));
+  for (let i = 0; i < uniqueKeys.length; i += 50) {
+    const chunkKeys = uniqueKeys.slice(i, i + 50);
+    const res = await deps.jira.asUser().searchIssues(
+      `issuekey in (${chunkKeys.join(',')})`,
+      { limit: chunkKeys.length }
+    );
+    for (const iss of res.issues) {
+      visibleIds.add(iss.id);
+    }
+  }
+
+  return inProject.filter((cs) => visibleIds.has(cs.issueId)).map(summarize);
+}
+
 export const createSampleSchema = z.union([
   z.object({ projectKey: z.string().min(1) }).strict(),
   z
@@ -110,8 +142,10 @@ export function makeHomeResolvers(depsFactory?: DepsFactory): {
           return baseState;
         }
 
-        const [open, sampleSearch] = await Promise.all([
+        const [open, recent, protectedCount, sampleSearch] = await Promise.all([
           fetchVisibleOpenChangesets(deps, req.projectKey),
+          fetchRecentProjectChangesets(deps, req.projectKey),
+          deps.features.safetyNet ? countProtectedInProject(deps, req.projectKey) : Promise.resolve(0),
           deps.jira.asUser().searchIssues(
             `project = ${req.projectKey} AND labels = redline-sample ORDER BY created DESC`,
             { limit: 5 }
@@ -122,6 +156,8 @@ export function makeHomeResolvers(depsFactory?: DepsFactory): {
           ...baseState,
           projectKey: req.projectKey,
           open,
+          recent,
+          protectedCount,
           sampleIssues: sampleSearch.issues.map((i) => ({
             key: i.key,
             summary: i.summary,

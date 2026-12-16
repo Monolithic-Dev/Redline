@@ -123,6 +123,7 @@ export function summarize(cs: Changeset): ChangesetSummary {
     updatedAt: cs.updatedAt,
     ...(cs.merge?.partial ? { partial: true } : {}),
     ...(cs.flags.interleaved ? { interleaved: true } : {}),
+    ...(cs.status === 'rejected' && cs.review?.comment ? { rejectComment: cs.review.comment } : {}),
   };
 }
 
