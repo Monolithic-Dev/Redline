@@ -76,7 +76,7 @@ function DescriptionBlockView({ block }: { block: DiffBlock }) {
   }
 
   return (
-    <div>
+    <div className="rl-diff__block" tabIndex={-1} data-testid="diff-block-item">
       {block.lines.map((line, i) => (
         <DiffLineView key={i} line={line} />
       ))}
@@ -115,7 +115,7 @@ export function DiffView({
 
         if (entry.field === 'summary') {
           return (
-            <div key={`${entry.field}-${index}`} className="rl-field-diff">
+            <div key={`${entry.field}-${index}`} className="rl-field-diff rl-diff__block" tabIndex={-1} data-testid="diff-block-item">
               <span className="rl-field-diff__label">Title</span>
               <div className="rl-diff__body">
                 {entry.segments && entry.segments.length > 0 ? (
@@ -137,7 +137,7 @@ export function DiffView({
 
         if (entry.field === 'labels') {
           return (
-            <div key={`${entry.field}-${index}`} className="rl-field-diff">
+            <div key={`${entry.field}-${index}`} className="rl-field-diff rl-diff__block" tabIndex={-1} data-testid="diff-block-item">
               <span className="rl-field-diff__label">Labels</span>
               <div className="rl-actions">
                 {(entry.added ?? []).map((lbl) => (
@@ -156,7 +156,7 @@ export function DiffView({
         }
 
         return (
-          <div key={`${entry.field}-${index}`} className="rl-field-diff">
+          <div key={`${entry.field}-${index}`} className="rl-field-diff rl-diff__block" tabIndex={-1} data-testid="diff-block-item">
             <span className="rl-field-diff__label">Priority</span>
             <span>
               <del className="rl-diff__del">{entry.before ?? 'None'}</del> →{' '}

@@ -21,10 +21,27 @@ import { RevertDialog } from '../components/RevertDialog';
 import { RiskLozenge, RiskReasonsList } from '../components/RiskLozenge';
 import { Timeline } from '../components/Timeline';
 import { Button, Lozenge, SectionMessage, Spinner } from '../components/ui';
-import { STATUS_APPEARANCE, STATUS_LABELS, VIA_LABELS } from '../strings';
+import { RISK_LABELS, STATUS_APPEARANCE, STATUS_LABELS, VIA_LABELS } from '../strings';
 import { HistoryTab } from './HistoryTab';
 
 const PAGE_SIZE = 20;
+
+function formatSummaryStrip(selected: GetChangesetRes): string {
+  const opCount = selected.changeset.opLabels.length || 1;
+  const riskLabel = RISK_LABELS[selected.view.risk.tier];
+  const after = selected.view.preserve.after;
+  const kept: string[] = [];
+  if (after.tables > 0) kept.push(`${after.tables} ${after.tables === 1 ? 'table' : 'tables'}`);
+  if (after.mentions > 0) kept.push(`${after.mentions} ${after.mentions === 1 ? 'mention' : 'mentions'}`);
+  if (after.media > 0) kept.push(`${after.media} ${after.media === 1 ? 'image' : 'images'}`);
+  if (after.links > 0) kept.push(`${after.links} ${after.links === 1 ? 'link' : 'links'}`);
+  const keepsPart = kept.length > 0 ? `keeps ${kept.join(', ')}` : 'structure kept';
+  const conflictCount = selected.view.opStates.filter((o) => o.state === 'conflict').length;
+  const conflictPart = `${conflictCount} ${conflictCount === 1 ? 'conflict' : 'conflicts'}`;
+  const proposer = selected.changeset.agentName || selected.changeset.proposedBy.displayName || 'someone';
+  const via = VIA_LABELS[selected.changeset.via] ?? selected.changeset.via;
+  return `${opCount} ${opCount === 1 ? 'change' : 'changes'} · ${riskLabel} · ${keepsPart} · ${conflictPart} · proposed by ${proposer} via ${via}`;
+}
 
 export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [issueState, setIssueState] = useState<IssueState | null>(null);
@@ -45,8 +62,10 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [revertResult, setRevertResult] = useState<RevertRes | null>(null);
   const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
+  const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
 
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
+  const detailRootRef = useRef<HTMLElement>(null);
 
   const loadIssue = useCallback(async () => {
     setLoading(true);
@@ -100,6 +119,85 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   useEffect(() => {
     void loadIssue();
   }, [loadIssue]);
+
+  const shortcutsEnabled = Boolean(
+    selected && tab === 'proposals' && issueState?.features.prReviewShortcuts !== false
+  );
+  useEffect(() => {
+    if (!shortcutsEnabled || !selected) return;
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? '';
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        Boolean(target?.isContentEditable)
+      ) {
+        return;
+      }
+      if (rejectOpen || withdrawConfirmOpen || revertDialogOpen) return;
+
+      const root = detailRootRef.current;
+      if (!root) return;
+
+      if (e.key === 'j' || e.key === 'k') {
+        const blocks = Array.from(
+          root.querySelectorAll<HTMLElement>('[data-testid="diff-block-item"]')
+        );
+        if (blocks.length === 0) return;
+        e.preventDefault();
+        const curIdx = blocks.indexOf(document.activeElement as HTMLElement);
+        const nextIdx =
+          e.key === 'j'
+            ? curIdx < 0
+              ? 0
+              : (curIdx + 1) % blocks.length
+            : curIdx < 0
+              ? blocks.length - 1
+              : (curIdx - 1 + blocks.length) % blocks.length;
+        blocks[nextIdx]?.focus();
+      } else if (e.key === 'm') {
+        const mergeBtn = root.querySelector<HTMLButtonElement>('[data-testid="btn-merge"]');
+        if (mergeBtn && !mergeBtn.disabled) {
+          e.preventDefault();
+          mergeBtn.focus();
+        }
+      } else if (e.key === 'u') {
+        if (selected.view.actions.canRevert && busyAction === null) {
+          e.preventDefault();
+          setRevertDialogOpen(true);
+        }
+      } else if (e.key === 'n') {
+        const openQueue = issueState?.open ?? [];
+        if (openQueue.length > 0) {
+          const curIdx = openQueue.findIndex((o) => o.id === selected.changeset.id);
+          const next = openQueue[(curIdx + 1) % openQueue.length];
+          if (next && next.id !== selected.changeset.id) {
+            e.preventDefault();
+            void openDetail(next.id);
+          }
+        }
+      } else if (e.key === '?') {
+        e.preventDefault();
+        setShortcutHelpOpen((v) => !v);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    busyAction,
+    issueState?.open,
+    openDetail,
+    rejectOpen,
+    revertDialogOpen,
+    selected,
+    shortcutsEnabled,
+    withdrawConfirmOpen,
+  ]);
 
   const refreshCurrent = useCallback(async () => {
     if (selected) {
@@ -424,7 +522,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
       )}
 
       {!initialLoading && tab === 'proposals' && selected && (
-        <section className="rl-list" data-testid="detail-root">
+        <section className="rl-list" ref={detailRootRef} data-testid="detail-root">
           <div className="rl-actions">
             <Button
               variant="secondary"
@@ -437,7 +535,33 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
             >
               Back to proposals
             </Button>
+            {issueState?.features.prReviewShortcuts !== false && (
+              <Button
+                variant="link"
+                testId="btn-shortcut-help"
+                onClick={() => setShortcutHelpOpen((v) => !v)}
+              >
+                Shortcuts (?)
+              </Button>
+            )}
           </div>
+
+          {issueState?.features.prReviewShortcuts !== false && (
+            <div className="rl-summary-strip" data-testid="review-summary-strip">
+              {formatSummaryStrip(selected)}
+            </div>
+          )}
+
+          {shortcutHelpOpen && issueState?.features.prReviewShortcuts !== false && (
+            <div className="rl-card" data-testid="shortcut-help" role="region" aria-label="Keyboard shortcuts">
+              <strong>Review shortcuts</strong>
+              <span>
+                <code>j</code> / <code>k</code> next or previous changed block ·{' '}
+                <code>n</code> next waiting proposal · <code>m</code> focus Merge ·{' '}
+                <code>u</code> open Undo this merge · <code>?</code> toggle help
+              </span>
+            </div>
+          )}
 
           <article className="rl-card">
             <h2 ref={detailHeadingRef} tabIndex={-1} data-testid="detail-rationale">

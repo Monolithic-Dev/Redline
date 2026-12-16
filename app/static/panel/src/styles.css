@@ -499,7 +499,8 @@ input {
   border: 1px solid var(--ds-border);
 }
 
-.rl-diff__block--focused {
+.rl-diff__block--focused,
+.rl-diff__block:focus {
   outline: 2px solid var(--ds-border-focused);
   outline-offset: 2px;
   border-radius: var(--ds-radius-s);
