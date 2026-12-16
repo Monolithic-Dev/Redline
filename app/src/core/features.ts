@@ -17,6 +17,11 @@ export interface Features {
   mcp: boolean;
   panelReview: boolean;
   revert: boolean;
+  naiveLossCard: boolean;
+  agentScorecard: boolean;
+  guidedTour: boolean;
+  prReviewShortcuts: boolean;
+  auditReport: boolean;
 }
 
 export const FEATURES_FULL: Features = {
@@ -33,6 +38,11 @@ export const FEATURES_FULL: Features = {
   mcp: true,
   panelReview: true,
   revert: true,
+  naiveLossCard: true,
+  agentScorecard: true,
+  guidedTour: true,
+  prReviewShortcuts: true,
+  auditReport: true,
 };
 
 export const FEATURES_LITE: Features = {
@@ -49,6 +59,11 @@ export const FEATURES_LITE: Features = {
   mcp: true,
   panelReview: true,
   revert: true,
+  naiveLossCard: true,
+  agentScorecard: true,
+  guidedTour: true,
+  prReviewShortcuts: true,
+  auditReport: true,
 };
 
 /** Active feature set. Defaults to FEATURES_FULL until capacity decision. */

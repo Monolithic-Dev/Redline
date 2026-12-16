@@ -333,10 +333,17 @@ export interface ApiError {
 }
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError };
 
+export interface NaiveLossReport {
+  media: number; mentions: number; links: number; tables: number; panels: number;
+  codeBlocks: number; statuses: number; dates: number; emojis: number; unknown: number;
+  totalLost: number;
+}
+
 export interface ChangesetSummary {
   id: string; issueKey: string; status: ChangesetStatus; via: Via; agentName: string | null;
   proposedBy: Actor; riskTier: RiskTier; rationale: string; opCount: number; summaryLine: string;
   createdAt: string; updatedAt: string; partial?: boolean; interleaved?: boolean;
+  rejectComment?: string;
 }
 
 export interface ChangesetView {
@@ -347,12 +354,15 @@ export interface ChangesetView {
   opStates: OpState[];
   diff: FieldDiff[];                       // live for proposed/failed; from stored patches for merged/reverted
   preserve: PreserveReport;                // current -> result
+  naiveLoss?: NaiveLossReport;             // non-target nodes our own naive text round-trip would drop
   risk: { tier: RiskTier; reasons: RiskReasonCode[] };
   actions: { canMerge: boolean; canPartialMerge: boolean; canReject: boolean; canWithdraw: boolean;
              canRevert: boolean; blockers: string[] };
   revertPreview?: { diff: FieldDiff[]; patchStates: { index: number; state: 'clean' | 'approximate' | 'already-reverted' | 'conflict' }[];
                     resultTokens: Tokens };   // merged changesets only
 }
+
+// Note: HomeState may also carry optional `recent?: ChangesetSummary[]` (last <=100 visible project proposals) and `protectedCount?: number` for scorecard and guided tour UI views.
 
 export interface ProposeToolInput {        // flat on the wire: the platform allows string, integer, number, boolean only
   issueKey: string; rationale: string; changesJson: string;   // changesJson = JSON array of Change
