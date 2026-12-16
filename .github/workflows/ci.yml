@@ -13,7 +13,19 @@ jobs:
       - run: npm run lint
       - name: Reject dangerouslySetInnerHTML in static UI
         run: "! grep -rn \"dangerouslySetInnerHTML\" static/"
+      - name: Verify manifest scope freeze and zero external egress
+        run: |
+          test "$(grep -c 'permissions\.external' manifest.yml || true)" -eq 0
+          grep -n "scopes:" -A5 manifest.yml
+      - name: Production dependency audit
+        run: npm audit --omit=dev --audit-level=high
       - run: npm test -- --coverage
       - run: npm run build
+      - name: Forge CLI lint (when Forge credentials configured)
+        if: ${{ secrets.FORGE_API_TOKEN != '' && secrets.FORGE_EMAIL != '' }}
+        env:
+          FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
+          FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+        run: npx forge lint --non-interactive
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
