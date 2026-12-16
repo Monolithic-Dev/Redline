@@ -93,3 +93,52 @@ test.describe('Feature B & C: Agent scorecard and Guided judge tour', () => {
     await expect(page.getByTestId('judge-tour')).toHaveCount(0);
   });
 });
+
+test.describe('Feature D: PR Review keyboard shortcuts and summary strip', () => {
+  test('ui review: j and k move focus between changed blocks, m focuses Merge without merging, shortcuts ignored inside text fields, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=waiting');
+    await page.getByTestId('proposal-open').first().click();
+    await expect(page.getByTestId('detail-root')).toBeVisible();
+
+    const strip = page.getByTestId('review-summary-strip');
+    await expect(strip).toBeVisible();
+    await expect(strip).toContainText('Medium risk');
+    await expect(strip).toContainText('keeps 1 table, 1 mention');
+    await expect(strip).toContainText('proposed by Redline Assistant via Rovo');
+
+    const blocks = page.getByTestId('diff-block-item');
+    const blockCount = await blocks.count();
+    expect(blockCount).toBeGreaterThanOrEqual(2);
+
+    // Move focus between changed blocks with j and k
+    await page.keyboard.press('j');
+    await expect(blocks.nth(0)).toBeFocused();
+    await page.keyboard.press('j');
+    await expect(blocks.nth(1)).toBeFocused();
+    await page.keyboard.press('k');
+    await expect(blocks.nth(0)).toBeFocused();
+
+    // '?' toggles shortcut help cleanly
+    await page.keyboard.press('?');
+    await expect(page.getByTestId('shortcut-help')).toBeVisible();
+
+    // 'm' focuses Merge button and NEVER merges automatically
+    await page.keyboard.press('m');
+    await expect(page.getByTestId('btn-merge')).toBeFocused();
+    await expect(page.getByTestId('merge-result')).toHaveCount(0);
+
+    // Shortcuts must be ignored while typing inside Reject textarea
+    await page.getByTestId('btn-reject').click();
+    const rejectInput = page.getByTestId('reject-comment');
+    await rejectInput.focus();
+    await page.keyboard.type('mjku?');
+    await expect(rejectInput).toHaveValue('mjku?');
+    await expect(page.getByTestId('btn-merge')).not.toBeFocused();
+    await page.keyboard.press('Escape');
+
+    const axe = await new AxeBuilder({ page }).analyze();
+    expect(axe.violations).toEqual([]);
+  });
+});
