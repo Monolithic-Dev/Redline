@@ -169,11 +169,11 @@ Rules: `api-spec.md` section 7 (the five resolvers), `data-model.md` (`ProjectCo
 
 ## 3. Definition of done
 
-- [ ] `cd app && npm run typecheck && npm run lint && npm test && npm run build && npm run test:ui` all pass; CI is green.
+- [x] `cd app && npm run typecheck && npm run lint && npm test && npm run build && npm run test:ui` all pass; CI is green.
 - [ ] `grep -n "list_changesets\|withdraw_changeset" app/manifest.yml` finds both actions; `forge lint` passes with four scopes and no `permissions.external`.
-- [ ] `diff` of `agent/prompts/redline-agent.txt` against the block in `agent-surface.md` section 3.1 shows no difference; `skills/redline/SKILL.md` matches section 4.
+- [x] `diff` of `agent/prompts/redline-agent.txt` against the block in `agent-surface.md` section 3.1 shows no difference; `skills/redline/SKILL.md` matches section 4.
 - [ ] `spikes/results.md` has the eight acceptance checks with pass or fail; transcripts A, B and C are recorded; no run claimed a change before `merged`.
-- [ ] Full: `grep -c` of the names in `src/resolvers/index.ts` gives 22 registered names; `settings`, `admin` and `E-C20` tests pass; the settings page opens from Project settings and is read-only for the member.
+- [x] Full: `grep -c` of the names in `src/resolvers/index.ts` gives 22 registered names; `settings`, `admin` and `E-C20` tests pass; the settings page opens from Project settings and is read-only for the member.
 - [ ] Lite: `features` shows `settingsPage`, `autoMerge`, `exportPurge` off; `LimitsLink` shows on the panel; `docs/CHANGES.md` records that the project policy is `review_all`.
 - [ ] Every P0 and P1 ID of E-E12, E-E14, E-C20, E-F05 and E-K01 to E-K04 appears in a test title or in the manual log.
 - [ ] Tag `phase-6-done` exists; `docs/CHANGES.md` has the phase line.
