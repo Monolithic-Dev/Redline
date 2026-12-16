@@ -113,6 +113,9 @@ export const EMPTY_STATES = {
   noSamplesBody: 'No sample issues yet. Create one above.',
 } as const;
 
+export const SUBMISSION_LIMITS_TEXT =
+  "Redline reviews changes that come through it. It cannot block edits made in Jira's editor, by automation, by other apps or by Atlassian's own tools; for protected issues it flags large losses afterwards.";
+
 export const LIMITS_BULLETS = [
   'Redline reviews changes that come through it: from the Redline panel, Redline Assistant or an MCP client.',
   "It cannot block edits made elsewhere: Jira's editor, automation, other apps or Atlassian's own tools. For issues you protect, it records versions and flags large losses after the fact, and you can restore.",
