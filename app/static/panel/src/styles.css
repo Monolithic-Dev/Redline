@@ -447,3 +447,60 @@ input {
   flex-direction: column;
   gap: var(--ds-space-s);
 }
+
+.rl-tour-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-s);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rl-tour-step {
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius-s);
+  padding: 4px 10px;
+  font-size: 13px;
+  background-color: var(--ds-surface);
+}
+
+.rl-tour-step--done {
+  background-color: var(--ds-background-success);
+  color: var(--ds-text-success);
+  border-color: var(--ds-text-success);
+  font-weight: 600;
+}
+
+.rl-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rl-table th,
+.rl-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.rl-field-help {
+  color: var(--ds-text-subtle);
+  font-size: 12px;
+}
+
+.rl-summary-strip {
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-s);
+  background-color: var(--ds-surface-sunken);
+  font-size: 13px;
+  color: var(--ds-text);
+  border: 1px solid var(--ds-border);
+}
+
+.rl-diff__block--focused {
+  outline: 2px solid var(--ds-border-focused);
+  outline-offset: 2px;
+  border-radius: var(--ds-radius-s);
+}

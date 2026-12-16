@@ -245,6 +245,8 @@ export function buildScenario(name: string): MockScenarioData {
     ],
     projectKey: 'SW',
     open: [waitingSummary],
+    recent: [waitingSummary, earlierSummary],
+    protectedCount: 1,
     sampleIssues: [
       { key: 'SW-12', summary: 'Checkout fails on Safari (Redline sample)' },
     ],
@@ -740,6 +742,57 @@ export function buildScenario(name: string): MockScenarioData {
       versions: isUnprotected ? [] : [v2, v1],
       versionDiffs,
       staleOnNextRestore: name === 'history-stale-restore',
+    };
+  }
+
+  if (name === 'home-scorecard') {
+    const recent = [
+      ...Array.from({ length: 12 }, (_, i) =>
+        makeSummary({
+          id: `cs_10012_01JHXTRUSTED000000000000${String(i).padStart(2, '0')}`,
+          agentName: 'TrustedBot',
+          status: 'merged',
+          riskTier: 'low',
+          rationale: `Trusted change #${i + 1}`,
+        })
+      ),
+      ...Array.from({ length: 9 }, (_, i) =>
+        makeSummary({
+          id: `cs_10012_01JHXALMOST0000000000000${String(i).padStart(2, '0')}`,
+          agentName: 'NearlyBot',
+          status: 'merged',
+          riskTier: 'low',
+          rationale: `Nearly earned #${i + 1}`,
+        })
+      ),
+      ...Array.from({ length: 10 }, (_, i) =>
+        makeSummary({
+          id: `cs_10012_01JHXREVBOT0000000000000${String(i).padStart(2, '0')}`,
+          agentName: 'FlakyBot',
+          status: i === 0 ? 'reverted' : 'merged',
+          riskTier: 'medium',
+          partial: i === 1,
+          rationale: i === 1 ? 'Conflict resolved cleanly' : `Flaky edit #${i + 1}`,
+        })
+      ),
+      makeSummary({
+        id: 'cs_10012_01JHXHOSTILE00000000000001',
+        agentName: '<img src=x onerror=window.__xssExecuted=true>',
+        status: 'rejected',
+        rejectComment: 'Missing acceptance details; vague tone',
+        rationale: 'Hostile agent label test',
+      }),
+    ];
+    return {
+      moduleKey: 'redline-home',
+      issueKey: 'SW-12',
+      homeState: {
+        ...baseHome,
+        recent,
+        protectedCount: 2,
+      },
+      issueState: baseIssueState,
+      changesets,
     };
   }
 
