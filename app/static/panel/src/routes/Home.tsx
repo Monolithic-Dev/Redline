@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { HomeState } from '../../../../src/core/api';
 import { panelApi } from '../api';
+import { AgentScorecard } from '../components/AgentScorecard';
 import type { ErrorState } from '../components/ErrorBanner';
 import { ErrorBanner } from '../components/ErrorBanner';
+import { JudgeTour } from '../components/JudgeTour';
 import { RiskLozenge } from '../components/RiskLozenge';
 import { Button, LimitsLink, Lozenge, Spinner } from '../components/ui';
 import { EMPTY_STATES, STATUS_APPEARANCE, STATUS_LABELS } from '../strings';
@@ -80,6 +82,8 @@ export function Home() {
 
       {!loading && home && (
         <>
+          {home.features.guidedTour && <JudgeTour home={home} />}
+
           <section className="rl-card" aria-label="Try Redline on a sample issue">
             <h2>Try it on a sample issue</h2>
             {home.projects.length === 0 ? (
@@ -163,6 +167,10 @@ export function Home() {
               </ul>
             )}
           </section>
+
+          {home.features.agentScorecard && (
+            <AgentScorecard records={home.recent ?? home.open} />
+          )}
 
           <section className="rl-card" data-testid="home-connect" aria-label="Connect an agent">
             <h2>Connect an agent</h2>
