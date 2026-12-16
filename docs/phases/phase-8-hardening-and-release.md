@@ -78,17 +78,17 @@ Rules: `submission.md` section 14 (the README draft), section 5 (the claims ledg
 
 **Files.**
 
-- [ ] `README.md`
-- [ ] `LICENSE`
-- [ ] `docs/CHANGES.md`
+- [x] `README.md`
+- [x] `LICENSE`
+- [x] `docs/CHANGES.md`
 - [ ] `docs/README-agents.md (optional, only if the README section 'Agents' would exceed 15 lines)`
 
 **Steps.**
 
-1. [ ] Build `README.md` from the draft in section 14, replacing every bracket with real text or deleting the sentence: demo video link (a placeholder until the video is public on Fri 18 Dec; phase 9 fills it), the install link, judge instructions (the paste-ready 'Setup' and 'Test 1' to 'Test 5' blocks of section 9, with button names exactly as in `ux-flows.md` section 11.3), how it works (the architecture picture and the write protocol in five lines), Evidence (the numbers from `docs/CHANGES.md`, section 'Numbers at G3', and the report), What Redline cannot do, Related work (the wording from section 7 after the G3 re-read), Develop (`npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `forge deploy`), Agents (the skill file path `app/skills/redline/SKILL.md` and the MCP connection steps from W2) and Licence.
-2. [ ] Section 6 of `submission.md` ('Honest limits') is pasted word for word. A check compares the README text with the in-app string and the `submission.md` source: `grep -c` of the first sentence of section 6 returns 1 in each of `README.md`, `app/static/panel/src/strings.ts` and `docs/submission.md`.
-3. [ ] Claims ledger: for every sentence in the README that states a number, a capability or a comparison, find its row in `submission.md` section 5 and its evidence (a command output, a test, or a rehearsal log). Delete any sentence with no evidence. The never-say list is searched with `grep -in` for each forbidden phrase and must return no match.
-4. [ ] Add an MIT `LICENSE` file; confirm `package.json` has `"license": "MIT"`. Confirm no secrets: `git grep -nE "ATATT|ghp_|FORGE_API_TOKEN=|JIRA_API_TOKEN=" -- . ':!docs'` prints nothing.
+1. [x] Build `README.md` from the draft in section 14, replacing every bracket with real text or deleting the sentence: demo video link (a placeholder until the video is public on Fri 18 Dec; phase 9 fills it), the install link, judge instructions (the paste-ready 'Setup' and 'Test 1' to 'Test 5' blocks of section 9, with button names exactly as in `ux-flows.md` section 11.3), how it works (the architecture picture and the write protocol in five lines), Evidence (the numbers from `docs/CHANGES.md`, section 'Numbers at G3', and the report), What Redline cannot do, Related work (the wording from section 7 after the G3 re-read), Develop (`npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, `forge deploy`), Agents (the skill file path `app/skills/redline/SKILL.md` and the MCP connection steps from W2) and Licence.
+2. [x] Section 6 of `submission.md` ('Honest limits') is pasted word for word. A check compares the README text with the in-app string and the `submission.md` source: `grep -c` of the first sentence of section 6 returns 1 in each of `README.md`, `app/static/panel/src/strings.ts` and `docs/submission.md`.
+3. [x] Claims ledger: for every sentence in the README that states a number, a capability or a comparison, find its row in `submission.md` section 5 and its evidence (a command output, a test, or a rehearsal log). Delete any sentence with no evidence. The never-say list is searched with `grep -in` for each forbidden phrase and must return no match.
+4. [x] Add an MIT `LICENSE` file; confirm `package.json` has `"license": "MIT"`. Confirm no secrets: `git grep -nE "ATATT|ghp_|FORGE_API_TOKEN=|JIRA_API_TOKEN=" -- . ':!docs'` prints nothing.
 5. [ ] Confirm every link in the README resolves from a logged-out browser once the repository is public (**Rk**: make the repository public now, turn on secret scanning and Dependabot alerts).
 6. [ ] Record the answer to the uninstall and reinstall question (`E-J11`) from `T-F01` in the README.
 
@@ -109,9 +109,9 @@ Rules: `testing.md` section 14 (say only what a command produced) and `submissio
 **Steps.**
 
 1. [ ] Find whether anything the benchmark exercises changed after the run: `git diff <commit-in-report> -- app/src/core app/src/adapters app/bench`. If there is a difference, rerun in the order of `T-E06` (seed, control, reseed, Redline, interleaving, report: about 60 minutes of mostly unattended time) and keep the old report as `report-<date>.md`; if there is none, keep the report.
-2. [ ] Run `cd app && npm test -- --reporter=verbose 2>&1 | grep -E "^(GOLDEN|PROPERTY|INTERLEAVINGS|IDEMPOTENCY|SAFETY-CORPUS) "` and compare with 'Numbers at G3'; update `docs/CHANGES.md` if any number changed, and run `npm run bench:report` again for the final file.
-3. [ ] Replace the numbers in the README (Evidence), the Devpost story (`submission.md` section 4) and the video narration notes (`submission.md` section 11, the 4:05 to 4:30 row) by the final values. Every number must appear in a test log or `bench/results/report.md`: a table of 'claim, value, source' goes into `docs/CHANGES.md`.
-4. [ ] Delete any sentence for which there is no number. The 'undetected' interleaving count is reported as measured; it is not zero by design, and the text must say so (`submission.md` section 8).
+2. [x] Run `cd app && npm test -- --reporter=verbose 2>&1 | grep -E "^(GOLDEN|PROPERTY|INTERLEAVINGS|IDEMPOTENCY|SAFETY-CORPUS) "` and compare with 'Numbers at G3'; update `docs/CHANGES.md` if any number changed, and run `npm run bench:report` again for the final file.
+3. [x] Replace the numbers in the README (Evidence), the Devpost story (`submission.md` section 4) and the video narration notes (`submission.md` section 11, the 4:05 to 4:30 row) by the final values. Every number must appear in a test log or `bench/results/report.md`: a table of 'claim, value, source' goes into `docs/CHANGES.md`.
+4. [x] Delete any sentence for which there is no number. The 'undetected' interleaving count is reported as measured; it is not zero by design, and the text must say so (`submission.md` section 8).
 
 **Done when.** Every number in the README, the story and the video notes appears in the final report or a test log, with a 'claim, value, source' table in `docs/CHANGES.md`.
 
