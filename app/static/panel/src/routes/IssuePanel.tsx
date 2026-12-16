@@ -14,6 +14,7 @@ import { EmptyState } from '../components/EmptyState';
 import type { ErrorState } from '../components/ErrorBanner';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { LimitsLink } from '../components/LimitsLink';
+import { NaiveLossCard } from '../components/NaiveLossCard';
 import { PreservePill } from '../components/PreservePill';
 import { ProposalCard } from '../components/ProposalCard';
 import { RevertDialog } from '../components/RevertDialog';
@@ -461,6 +462,9 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
             </div>
             <RiskReasonsList reasons={selected.view.risk.reasons} />
             <PreservePill preserve={selected.view.preserve} />
+            {issueState?.features.naiveLossCard !== false && (
+              <NaiveLossCard naiveLoss={selected.view.naiveLoss} />
+            )}
           </article>
 
           {selected.view.flags.stale && (

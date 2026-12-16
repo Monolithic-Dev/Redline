@@ -197,6 +197,19 @@ function makeView(overrides: Partial<ChangesetView> = {}): ChangesetView {
       },
     ],
     preserve: DEFAULT_PRESERVE,
+    naiveLoss: {
+      media: 1,
+      mentions: 1,
+      links: 0,
+      tables: 1,
+      panels: 0,
+      codeBlocks: 0,
+      statuses: 0,
+      dates: 0,
+      emojis: 0,
+      unknown: 0,
+      totalLost: 3,
+    },
     risk: { tier: 'medium', reasons: ['MANY_BLOCKS', 'INSERTED_BLOCK'] },
     actions: {
       canMerge: true,
@@ -312,6 +325,49 @@ export function buildScenario(name: string): MockScenarioData {
         recent: [],
       },
       changesets: {},
+    };
+  }
+
+  if (name === 'plain-edit') {
+    const plainZeroLoss = {
+      media: 0,
+      mentions: 0,
+      links: 0,
+      tables: 0,
+      panels: 0,
+      codeBlocks: 0,
+      statuses: 0,
+      dates: 0,
+      emojis: 0,
+      unknown: 0,
+      totalLost: 0,
+    };
+    const zeroPreserve = {
+      before: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+      after: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+      lost: {},
+      removedPct: 2,
+      attachments: 0,
+    };
+    return {
+      moduleKey: 'redline-issue-panel',
+      issueKey: 'SW-100',
+      homeState: baseHome,
+      issueState: {
+        ...baseIssueState,
+        issue: { id: '10100', key: 'SW-100', projectKey: 'SW', summary: 'Plain paragraph issue' },
+        open: [waitingSummary],
+      },
+      changesets: {
+        [baseCsId]: {
+          changeset: makeDetail({ issueKey: 'SW-100', issueId: '10100', preserve: zeroPreserve }),
+          view: makeView({
+            issue: { id: '10100', key: 'SW-100', summary: 'Plain paragraph issue' },
+            preserve: zeroPreserve,
+            naiveLoss: plainZeroLoss,
+          }),
+        },
+      },
     };
   }
 
