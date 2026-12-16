@@ -32,7 +32,7 @@ describe('propose service (T-B02)', () => {
     ).rejects.toMatchObject({ code: 'UNSUPPORTED_FIELD' });
   });
 
-  it('propose: a result over FIELD_MAX_BYTES gives FIELD_TOO_LARGE with field, bytes and max', async () => {
+  it('E-H01 propose: a result over FIELD_MAX_BYTES gives FIELD_TOO_LARGE with field, bytes and max', async () => {
     const env = makeTestEnv();
     const hugeBlocks = Array.from({ length: 12 }, (_, i) => `Block ${i} ${'x'.repeat(18000)}`);
     env.jira.seedIssue(issueWith({ key: 'SW-13', id: '10013', doc: docOf(hugeBlocks) }));

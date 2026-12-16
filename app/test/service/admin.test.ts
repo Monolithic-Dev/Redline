@@ -80,7 +80,7 @@ describe('admin resolvers: export, purge, diagnostics, and RBAC (T-E05)', () => 
     });
   });
 
-  it('E-K03 Purge all', async () => {
+  it('E-K03 E-H03 Purge all (at most 100 keys per call)', async () => {
     const env = makeTestEnv();
     const deps = env.depsFor('admin-1');
 
@@ -149,5 +149,73 @@ describe('admin resolvers: export, purge, diagnostics, and RBAC (T-E05)', () => 
     const serialized = JSON.stringify(diag);
     expect(serialized).not.toContain('TOP_SECRET_BODY_DO_NOT_LEAK');
     expect(serialized).not.toContain('TOP_SECRET_TITLE_DO_NOT_LEAK');
+  });
+
+  it('admin: purgeData expired cleans expired changesets, queue entries, versions and snapshots while preserving active records', async () => {
+    const env = makeTestEnv();
+    const deps = env.depsFor('admin-1');
+    const oldIso = '2025-01-01T00:00:00.000Z';
+
+    await env.store.set(keys.cfg('SW'), {
+      schema: 1,
+      projectKey: 'SW',
+      reviewMode: 'review_all',
+      allowSelfMerge: true,
+      safetyNetEnabled: true,
+      damageRemovedPct: 30,
+      retentionDays: 30,
+      updatedAt: env.clock.now().toISOString(),
+      scan: {},
+    });
+
+    const expCsId = 'cs_10012_01JHXE00000000000000000001';
+    await env.store.set(keys.cs('10012', expCsId), {
+      schema: 1,
+      id: expCsId,
+      issueId: '10012',
+      issueKey: 'SW-12',
+      projectKey: 'SW',
+      status: 'proposed',
+      createdAt: oldIso,
+      updatedAt: oldIso,
+    });
+    await env.store.set(keys.q('SW', 'proposed', expCsId), { changesetId: expCsId, issueId: '10012', issueKey: 'SW-12' });
+
+    const expSnapTok = 'tok_expired_11111111111111111111111';
+    await env.store.set(keys.snap(expSnapTok), {
+      schema: 1,
+      token: expSnapTok,
+      valueJson: '{}',
+      lastRefAt: oldIso,
+    });
+    await env.store.set(keys.ver('10012', '01JHXVER000000000000000001'), {
+      schema: 1,
+      versionId: '01JHXVER000000000000000001',
+      issueId: '10012',
+      issueKey: 'SW-12',
+      at: oldIso,
+      tokens: { summary: expSnapTok },
+    });
+
+    // Fresh non-expired record in same project must stay
+    const freshCsId = 'cs_10012_01JHXF00000000000000000002';
+    await env.store.set(keys.cs('10012', freshCsId), {
+      schema: 1,
+      id: freshCsId,
+      issueId: '10012',
+      issueKey: 'SW-12',
+      projectKey: 'SW',
+      status: 'proposed',
+      createdAt: env.clock.now().toISOString(),
+      updatedAt: env.clock.now().toISOString(),
+    });
+
+    const res = await purgeData(deps, actorOf('admin-1'), { projectKey: 'SW', scope: 'expired' });
+    expect(res.done).toBe(true);
+    expect(res.deleted.changesets).toBe(1);
+    expect(res.deleted.other).toBe(1);
+    expect(res.deleted.snapshots).toBe(1);
+    expect(res.deleted.versions).toBe(1);
+    expect(await env.store.get(keys.cs('10012', freshCsId))).toBeDefined();
   });
 });
