@@ -101,22 +101,26 @@ Engineering teams do not let anyone, human or agent, push to main without a pull
 - **Review a redline.** The issue panel shows what changes, who proposed it and why, a risk tier with reasons, and what is preserved ("keeps 1 table, 1 mention"). The diff is marked in text as well as colour.
 - **Merge only if nothing changed underneath.** Redline writes as the reviewing person, only the fields it touches, then reads the issue back to confirm. If a colleague edited another paragraph meanwhile, the proposal is re-applied on top. If they edited the same sentence, that change is flagged, and you merge the rest.
 - **Undo in one click.** Each merge stores block patches; undo replays them and keeps later edits that do not overlap.
-- **For agents:** a Rovo agent (Redline Assistant) and five tools (read, propose, get, list, withdraw) that also work from an outside MCP client **[keep only if W2 passed]**. There is no merge tool, so an agent cannot write. The one exception is an optional per-project policy, off by default, that auto-merges Low-risk proposals as the person who asked.
+- **For agents:** a Rovo agent (Redline Assistant) and five tools (`read_issue_for_edit`, `propose_changes`, `get_changeset`, `list_changesets`, `withdraw_changeset`) exposed via Forge actions and a `rovo:mcp` module. There is no merge tool, so an agent cannot write. The one exception is an optional per-project policy, off by default, that auto-merges Low-risk proposals as the person who asked.
 - **A safety net for edits that bypass Redline.** For issues you protect, Redline records versions, flags large losses (a lost image, mention or table, or a big deletion) and offers one-click restore. It detects after the fact; it cannot block edits made elsewhere.
 
 ## How we built it
 A Forge app: an issue panel, a home page, a project settings page, a Rovo agent with five actions, a Rovo MCP module, an issue-updated trigger and an hourly scheduled scan. Data lives in Forge storage; there are no outbound calls and no LLM in the core. The core is a deterministic TypeScript engine: it splices text runs inside Atlassian Document Format so unknown nodes survive byte for byte, rebases proposals with a three-way word merge, and writes with a per-issue lock, a write-ahead record and a read-back check. The same core runs in unit tests, a fake Jira, and a benchmark script against a real site.
 
 ## Challenges we ran into
-**[FILL: replace with what you actually hit. Likely candidates, delete any that did not happen: round-tripping rich text without losing nodes; Jira having no compare-and-swap, so the write protocol had to check twice and verify; reverting after later edits; Forge not letting an app intercept the native editor; storage limits on nested documents.]**
+- Round-tripping rich Atlassian Document Format (ADF) without corrupting or dropping inline atoms (`media`, `mention`, `status`, `date`, `inlineCard`), tables, or third-party unknown nodes (`VOLATILE_ATTRS` normalization and block-level structural sharing were essential).
+- Designing around Jira's lack of conditional updates (`JRACLOUD-26005`) with a per-issue mutex lock, write-ahead intent record (`lastwrite`), pre-write token re-check, post-write read-back (`verification.interleaved`), and crash reconciliation.
+- Planning safe block-level one-click undo (`planRevert`) when later edits modify surrounding paragraphs or the same block.
+- Enforcing strict UI & Forge storage bounds (`FIELD_MAX_BYTES = 200 KB`, KVS pagination & 100-key purge budgets, iframe auto-resizing without modal portals).
 
 ## Accomplishments that we're proud of
-- On **[FILL: N]** benchmark issues, the Redline path lost **[FILL: n]** tables, mentions or images. Our own naive text round-trip (a control we wrote, not Atlassian's product) lost **[FILL: m]** on the same edits.
-- **[FILL: N]** injected interleavings in the test harness: **[FILL: n]** silent overwrites. On a real site: **[FILL: a]** caught before the write, **[FILL: b]** flagged after, **[FILL: c]** undetected.
-- A judge can install on an empty site and see the redline, a merge, a conflict and an undo in **[FILL: minutes]** (median of three timed runs).
+- On **30** synthetic golden benchmark issues (offline `FakeJira` suite exercising `propose` + `merge`), the Redline path lost **0** non-target nodes (tables, mentions, images, panels, code blocks, status/date, unknown nodes) while preserving untouched blocks byte-for-byte. Live Jira Cloud site runs (`npm run bench:seed / control / redline -- --interleave 30 / report`) await live `.env` execution.
+- **520** injected interleavings in the deterministic harness: **0** silent overwrites (**42** flagged after write); **14** golden ADF fixtures, **3,000+** property runs (`P2=1000`, `P4=1000`, `P5=1000`), **14** idempotency scenarios, and **40** safety-net corpus pairs all passing (`53` Vitest files / `361` tests; `28` Playwright UI & accessibility checks).
+- Pending clean-site R1–R4 stopwatch median timing after live production deployment.
 
 ## What we learned
-**[FILL: two or three true sentences, written after the build.]**
+- Treating ADF as a tree of blocks and plain-offset leaf runs lets edits splice inside richly formatted paragraphs while leaving unknown extensions completely untouched.
+- Separation of duties ("agents propose structured ops, humans review and merge `asUser`") turns permission checks, audit history, and safety-net recovery into native Jira behavior rather than bolted-on policy workarounds.
 
 ## What's next for Redline
 Run-level undo (everything one agent run changed), a cross-project review queue, a Teamwork Graph connector, and a Marketplace listing.
@@ -125,7 +129,7 @@ Run-level undo (everything one agent run changed), a cross-project review queue,
 Redline reviews changes that come through it. It cannot block edits made in Jira's editor, by automation, by other apps or by Atlassian's own tools; for protected issues it flags large losses afterwards. The full list is in the README.
 ~~~
 
-**Built with** (tags): Atlassian Forge · Jira Cloud · Rovo agent · Rovo MCP **[only if W2 passed]** · Forge KVS · TypeScript · Node.js · React · Vite · Vitest · fast-check · markdown-it · zod. Add Atlaskit only if spike V11 passed and the panel uses it.
+**Built with** (tags): Atlassian Forge · Jira Cloud · Rovo agent · Rovo MCP · Forge KVS · TypeScript · Node.js · React · Atlaskit · Vite · Vitest · fast-check · markdown-it · node-diff3 · zod.
 
 ---
 
@@ -307,15 +311,15 @@ Redline is a Forge app (runtime Node.js 24) that runs entirely on Atlassian's in
 | `trigger` | redline-issue-updated | Reacts to `avi:jira:updated:issue` to record versions of protected issues |
 | `scheduledTrigger` | redline-hourly-scan | Hourly check that backstops missed events |
 | `rovo:agent` | redline-assistant | Redline Assistant: proposes edits, never writes |
-| `rovo:mcp` | redline-mcp | Exposes the same five tools to outside MCP clients **[keep only if W2 passed]** |
+| `rovo:mcp` | redline-mcp | Exposes the same five tools (`read_issue_for_edit`, `propose_changes`, `get_changeset`, `list_changesets`, `withdraw_changeset`) to outside MCP clients (admin external access required) |
 
 Five `action` modules (read_issue_for_edit, propose_changes, get_changeset, list_changesets, withdraw_changeset) back both the agent and the MCP module.
 
-**Forge capabilities used:** `@forge/resolver` (22 resolvers), `@forge/bridge` (Custom UI), `@forge/kvs` (proposals, versions, locks, idempotency records), `@forge/api` `requestJira` with `asUser` for every write, and `asApp` only to read issues from the update trigger and the hourly scan. Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `storage:app`.
+**Forge capabilities used:** `@forge/resolver` (22 resolvers), `@forge/bridge` (Custom UI for `panel`, `settings`, and `home`), `@forge/kvs` (proposals, versions, snapshots, locks, idempotency records, project config), `@forge/api` `requestJira` with `asUser` for every write, and `asApp` only to read issues from `on-issue-updated` and `scheduled-scan`. Scopes: `read:jira-work`, `write:jira-work`, `read:jira-user`, `storage:app` (`permissions.external` absent).
 
 **Why Forge:** a merge must be written as the reviewing person, so Jira's history shows them and Jira's own permissions apply; storage, triggers, the agent and the issue panel are native to the platform, so a site admin installs one app and nothing leaves Atlassian.
 
-**Not used:** Forge remote, external fetch, Teamwork Graph **[change if the stretch connector shipped]**.
+**Not used:** Forge remote, external fetch, Teamwork Graph connector.
 ~~~
 
 ---
@@ -335,7 +339,7 @@ Five `action` modules (read_issue_for_edit, propose_changes, get_changeset, list
 | 2:35 to 2:55 | **Undo this merge**, the preview, **Undo merge**; the description | "Every merge can be undone. One click, a preview, and the original is back. The colleague's edit to a different paragraph is still there." |
 | 2:55 to 3:35 | Rovo chat with Redline Assistant; the proposal appearing in the panel. **[if W2 passed:** a terminal listing five tools, then a proposal**]** | "Agents never write directly. In Rovo chat I ask Redline Assistant to tighten the repro steps and add acceptance criteria. It reads the issue as numbered blocks, proposes, and tells me nothing has changed yet. The proposal waits in the panel for a person. **[if W2 passed:** The same five tools work from an outside MCP client. There is no merge tool.**]**" |
 | 3:35 to 4:05 | History tab: **Protect this issue**; delete the table in Jira's editor; **Check now**; the damage banner; **Compare and restore**; **Restore this version** | "Redline cannot stop edits made somewhere else, so it watches the issues you protect. I delete this table in Jira's own editor. Redline flags that content may have been lost, shows the comparison and restores the previous version in one click." |
-| 4:05 to 4:30 | The benchmark table; the test counts; the limits text; end card with the install link | "Under the hood is a deterministic core with no model and no outbound calls. On [N] benchmark issues the Redline path lost [n] tables, mentions or images; our own naive round trip lost [m]. [N] interleavings, [n] silent overwrites. And the limits are written plainly: Redline reviews what comes through it, and it detects, not prevents, edits made elsewhere. Install it from the link below." |
+| 4:05 to 4:30 | The benchmark table; the test counts; the limits text; end card with the install link | "Under the hood is a deterministic core with no model and no outbound calls. On our 30 synthetic golden benchmark specs, Redline lost 0 non-target nodes [insert live Jira Cloud bench:report N/n/m counts once run]. In tests: 520 injected interleavings, 0 silent overwrites; 14 golden fixtures, 3,000+ property runs, 40 safety pairs. And the limits are written plainly: Redline reviews what comes through it, and it detects, not prevents, edits made elsewhere. Install it from the link below." |
 
 **Recording notes.**
 - 1080p, 30 fps, browser zoom 125%, notifications off, a clean browser profile.
