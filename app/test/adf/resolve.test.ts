@@ -391,25 +391,41 @@ describe('anchor resolution (T-A04)', () => {
     expect(serializedBytes).toBeLessThanOrEqual(FIELD_MAX_BYTES);
     expect(serializedBytes).toBeGreaterThan(150_000);
 
-    const start = Date.now();
+    const t0 = Date.now();
     const view = readViewOf(largeDoc);
+    const readMs = Date.now() - t0;
+
     const fs: FieldSet = { ...baseState, description: largeDoc };
+    const t1 = Date.now();
     const resolved = resolveOp(fs, {
       field: 'description',
       op: 'replace_text',
       find: 'Block 1899',
       replace: 'Tail 1899',
     });
+    const resolveMs = Date.now() - t1;
+
+    const t2 = Date.now();
     const next = applyResolved(fs, resolved);
+    const applyMs = Date.now() - t2;
+
+    const t3 = Date.now();
     const diffs = diffFields(fs, next);
+    const diffMs = Date.now() - t3;
+
+    const t4 = Date.now();
     const tok = tokenOf('description', next.description);
-    const elapsedMs = Date.now() - start;
+    const tokenMs = Date.now() - t4;
 
     expect(view.truncated).toBe(true);
     expect(view.blocks.length).toBeLessThan(blocks.length);
     expect(READ_TEXT_BUDGET_CHARS).toBeGreaterThan(0);
     expect(diffs.length).toBe(1);
     expect(tok).toMatch(/^[0-9a-f]{32}$/);
-    expect(elapsedMs).toBeLessThan(2000);
+    expect(readMs).toBeLessThan(2000);
+    expect(resolveMs).toBeLessThan(2000);
+    expect(applyMs).toBeLessThan(2000);
+    expect(diffMs).toBeLessThan(2000);
+    expect(tokenMs).toBeLessThan(2000);
   });
 });
