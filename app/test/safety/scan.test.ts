@@ -96,7 +96,7 @@ describe('safety scan, backfill, purge, and scheduled trigger (T-E02)', () => {
     expect(vers.items.length).toBe(2);
   });
 
-  it('scan: a scan batch makes at most SCAN_BATCH reads and a bounded number of writes', async () => {
+  it('E-H02 scan: a scan batch makes at most SCAN_BATCH reads and a bounded number of writes', async () => {
     const env = makeTestEnv();
     await enableSafetyNet(env);
     const deps = env.depsFor('user-1');

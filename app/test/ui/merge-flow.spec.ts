@@ -16,7 +16,7 @@ test.describe('E-I03: Merge, reject, withdraw, and undo flows', () => {
     await expect(page.getByTestId('revert-result')).toBeVisible();
   });
 
-  test('stale view on merge refreshes diff and shows error banner with zero phantom edits', async ({
+  test('E-I04 stale view on merge refreshes diff and shows error banner with zero phantom edits', async ({
     page,
   }) => {
     await page.goto('/?scenario=stale-on-merge');
@@ -52,5 +52,14 @@ test.describe('E-I03: Merge, reject, withdraw, and undo flows', () => {
     await expect(
       page.locator('[data-testid="proposal-card"][data-status="proposed"]')
     ).toHaveCount(0);
+  });
+
+  test('E-I05: merge button disables while request is in flight', async ({ page }) => {
+    await page.goto('/?scenario=waiting&slow=1');
+    await page.getByTestId('proposal-open').first().click();
+    const btn = page.getByTestId('btn-merge');
+    await btn.click();
+    await expect(btn).toBeDisabled();
+    await expect(page.getByTestId('merge-result')).toBeVisible();
   });
 });
