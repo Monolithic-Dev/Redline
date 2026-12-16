@@ -44,6 +44,11 @@ const BASE_FEATURES: Features = {
   mcp: true,
   panelReview: true,
   revert: true,
+  naiveLossCard: true,
+  agentScorecard: true,
+  guidedTour: true,
+  prReviewShortcuts: true,
+  auditReport: true,
 };
 const DEFAULT_PRESERVE = {
   before: { media: 0, mentions: 1, links: 0, tables: 1, unknown: 0, statuses: 0, dates: 0, emojis: 0 },

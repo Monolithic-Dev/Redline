@@ -1,9 +1,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { markdownToAdf } from '../src/core/adf/markdown.js';
+import { adfToNaiveMarkdown, naiveRoundTrip } from '../src/core/adf/naive.js';
 import type { JiraPort } from '../src/core/ports.js';
-import type { AdfDoc, AdfNode, Change } from '../src/core/types.js';
+import type { AdfDoc } from '../src/core/types.js';
 import {
   buildBenchCorpus,
   checkUntouchedByteIdentical,
@@ -37,110 +37,7 @@ export interface ControlRunOutput {
   results: BenchIssueResult[];
 }
 
-function inlineTextOnly(nodes: AdfNode[] | undefined): string {
-  if (!nodes) return '';
-  let out = '';
-  for (const n of nodes) {
-    if (n.type === 'text') {
-      const text = n.text ?? '';
-      const linkMark = n.marks?.find((m) => m.type === 'link');
-      const href = linkMark?.attrs?.href;
-      if (typeof href === 'string') {
-        out += `[${text}](${href})`;
-      } else {
-        out += text;
-      }
-    } else if (n.type === 'hardBreak') {
-      out += '\n';
-    } else if (n.content) {
-      out += inlineTextOnly(n.content);
-    }
-    // Note: naive Markdown round-trip drops non-Markdown inline atoms such as mediaInline, mention, status, date, emoji, inlineCard.
-  }
-  return out;
-}
-
-/**
- * Naive ADF -> Markdown converter used intentionally as the benchmark's lossy control.
- * Drops structured non-Markdown ADF blocks/atoms (tables, panels, media, mentions, statuses, unknown extensions).
- */
-export function adfToNaiveMarkdown(doc: AdfDoc | null | undefined): string {
-  if (!doc || !Array.isArray(doc.content)) return '';
-  const blocks: string[] = [];
-
-  for (const node of doc.content) {
-    if (node.type === 'paragraph') {
-      const txt = inlineTextOnly(node.content).trim();
-      if (txt) blocks.push(txt);
-    } else if (node.type === 'heading') {
-      const level = Math.min(6, Math.max(1, Number(node.attrs?.level ?? 1)));
-      blocks.push(`${'#'.repeat(level)} ${inlineTextOnly(node.content).trim()}`);
-    } else if (node.type === 'bulletList' || node.type === 'orderedList') {
-      const items = (node.content ?? []).map((item, idx) => {
-        const prefix = node.type === 'orderedList' ? `${idx + 1}. ` : '- ';
-        const text = (item.content ?? [])
-          .filter((c) => c.type === 'paragraph')
-          .map((c) => inlineTextOnly(c.content).trim())
-          .join(' ');
-        return `${prefix}${text}`;
-      });
-      blocks.push(items.join('\n'));
-    } else if (node.type === 'codeBlock') {
-      const lang = typeof node.attrs?.language === 'string' ? node.attrs.language : '';
-      const code = inlineTextOnly(node.content);
-      blocks.push(`\`\`\`${lang}\n${code}\n\`\`\``);
-    } else if (node.type === 'blockquote') {
-      const inner = (node.content ?? []).map((c) => `> ${inlineTextOnly(c.content).trim()}`).join('\n');
-      if (inner) blocks.push(inner);
-    }
-    // Naive Markdown exporters drop table, panel, mediaSingle, mediaGroup, and unknown third-party extension nodes.
-  }
-
-  return blocks.join('\n\n');
-}
-
-function applyOpsToMarkdown(md: string, ops: Change[]): string {
-  let text = md;
-  for (const op of ops) {
-    if (op.field !== 'description') continue;
-    if (op.op === 'replace_text') {
-      text = text.includes(op.find) ? text.replace(op.find, op.replace) : text;
-    } else if (op.op === 'insert_block_after') {
-      if (op.afterText && text.includes(op.afterText)) {
-        text = text.replace(op.afterText, `${op.afterText}\n\n${op.markdown}`);
-      } else {
-        text = text ? `${text}\n\n${op.markdown}` : op.markdown;
-      }
-    } else if (op.op === 'delete_block' && op.blockText) {
-      text = text
-        .split('\n\n')
-        .filter((b) => !b.includes(op.blockText!))
-        .join('\n\n');
-    }
-  }
-  return text;
-}
-
-function naiveMarkdownToAdf(md: string): AdfDoc {
-  if (!md.trim()) {
-    return { type: 'doc', version: 1, content: [] };
-  }
-  try {
-    return { type: 'doc', version: 1, content: markdownToAdf(md) };
-  } catch {
-    return {
-      type: 'doc',
-      version: 1,
-      content: md
-        .split(/\n{2,}/)
-        .filter((p) => p.trim().length > 0)
-        .map((p) => ({
-          type: 'paragraph',
-          content: [{ type: 'text', text: p }],
-        })),
-    };
-  }
-}
+export { adfToNaiveMarkdown };
 
 export async function runControlOnIssue(
   jira: JiraPort,
@@ -153,9 +50,7 @@ export async function runControlOnIssue(
   const beforeCounts = countAllBenchNodes(beforeDoc);
 
   try {
-    const md = adfToNaiveMarkdown(beforeDoc);
-    const editedMd = applyOpsToMarkdown(md, spec.ops);
-    const nextDoc = naiveMarkdownToAdf(editedMd);
+    const nextDoc = naiveRoundTrip(beforeDoc, spec.ops);
 
     await client.putFields(issueKey, {
       description: nextDoc,
