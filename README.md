@@ -73,7 +73,20 @@ Panel · Home · Settings (Custom UI)      Redline Assistant (Rovo)      Outside
 
 Details: [docs/architecture.md](docs/architecture.md), [docs/adf-engine.md](docs/adf-engine.md), [docs/data-model.md](docs/data-model.md).
 
-**Security model:** Agents can only propose; a person merges, and the write is made as that person, so Jira's own permissions apply and Jira's history shows them. Redline makes no outbound calls and has no secrets, and it stores proposals and the versions of protected issues in Atlassian's Forge storage on your site. Every stored record is returned only after Jira confirms the caller can see the issue. Redline cannot stop other tools from editing an issue; for issues you protect it detects losses afterwards and lets you restore.
+**Security model:** Agents can only propose; a person merges, and every write in `app/src/adapters/forge-jira.ts` executes strictly as that person (`asUser`), so Jira's own permissions apply and Jira's history shows them. Redline declares 4 scopes, has zero `permissions.external` entries, and makes no outbound calls. App-context reads (`asApp`) are confined to background safety-net trigger/scan workers for explicitly protected issues, and every user-facing resolver and tool verifies caller permissions from `context.accountId` before returning stored records or mutating fields. See [SECURITY.md](SECURITY.md), [PRIVACY.md](PRIVACY.md), [SUPPORT.md](SUPPORT.md), [docs/permissions.md](docs/permissions.md), [docs/runbook.md](docs/runbook.md), and [CHANGELOG.md](CHANGELOG.md).
+
+## Production readiness
+
+| Area | Evidence in Repository |
+|---|---|
+| **Correctness** | Golden (`14` fixtures), property (`P2`/`P4`/`P5` 1,000 runs, `P3` 200 runs), interleaving (`520` schedules, `0` silent overwrites), and idempotency (`14` scenarios) suites |
+| **Safety** | Per-issue write lock, intent + pre-write token check, read-back reconciliation, conflict attribution, one-click Undo, and safety-net restore (`40/40` damage corpus pairs) |
+| **Security** | 4 Forge scopes, zero `permissions.external`, `asUser`-enforced writes, 5-identity authz matrix, hostile XSS/markup suites ([SECURITY.md](SECURITY.md)) |
+| **Privacy** | 90-day default retention, JSON/Markdown audit report excluding raw snapshots, project-admin purge controls ([PRIVACY.md](PRIVACY.md)) |
+| **Observability** | Structured JSON logs with zero issue text, in-app Settings -> Diagnostics probes, Forge Console alert targets documented in [docs/runbook.md](docs/runbook.md) |
+| **Release & CI** | Automated `typecheck`, `lint`, `--coverage` thresholds (`85/85/75`), zero unsafe DOM sinks check, manifest scope-freeze check, `npm audit --omit=dev --audit-level=high`, Playwright + axe in [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+| **Accessibility** | Keyboard-only review path (`j`/`k`/`n`/`m`/`u`/`?` + Tab), dark and light themes, `0` axe violations across UI suites |
+| **Egress posture** | Zero `permissions.external` egress; structured for Forge CLI/Console Runs on Atlassian verification on production deploy |
 
 ## Evidence
 
@@ -83,7 +96,7 @@ Tested offline across deterministic unit, property, fuzz, and UI suites (`app/`)
 - **3,000+** property runs (`P2`: 1,000 valid-ADF checks, `P4`: 1,000 merge/revert round-trips, `P5`: 1,000 concurrent non-overlapping revert survival checks, plus `P1`/`P3`/`P6`/`P9`)
 - **520** injected interleaving schedules (`0` silent overwrites, `42` flagged after write)
 - **14** idempotency scenarios and **40** safety-net damage-detection pairs (`40` passed)
-- **53** Vitest files (`361` passing tests, `89.66%` lines / `96.7%` functions / `76.31%` branches on `src/core/**`) and **28** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
+- **54** Vitest files (`364` passing tests, `89.94%` lines / `96.18%` functions / `76.53%` branches on `src/core/**`) and **34** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
 - **Offline benchmark corpus (`T-E06`):** across all **30** seeded golden specs on `FakeJira`, `0` of `30` Redline edits lost non-target rich-text nodes while our own naive Markdown round-trip control lost nodes on structured documents. Live Jira Cloud site runs (`bench:seed`, `bench:control`, `bench:redline -- --interleave 30`, `bench:report`) await site credentials in `app/.env`.
 
 Run `npm test` in `app/`.
@@ -102,6 +115,17 @@ Run `npm test` in `app/`.
 10. **Where it runs.** Jira Cloud, new issue view. The panel is visible to people who can edit the issue. Proposing needs Browse permission; merging, undoing and restoring need Edit.
 11. **MCP needs an admin.** An outside agent can use Redline's five tools only after a site admin enables external access, and clients differ in how they show the consent step.
 12. **Benchmark honesty.** The offline results above come from the 30 synthetic golden issues exercised against the same TypeScript core the app runs. The "control" is our own naive text round-trip, not Atlassian's product.
+
+## Limits and budgets
+
+| Budget / Limit | Value | Reference |
+|---|---|---|
+| Near-limit large doc (`E-B11`, ~1,900 blocks / >150 KB) | Read + resolve + apply + diff + token test (`940ms` total; `< 2s` per stage) | `app/test/adf/resolve.test.ts` |
+| Max issue field size (`FIELD_MAX_BYTES`) | `200,000` bytes (`~200 KB`) | [docs/data-model.md](docs/data-model.md) |
+| Max operations per proposal (`MAX_OPS`) | `50` | [docs/data-model.md](docs/data-model.md) |
+| Safety-net scan batch (`SCAN_BATCH`) / backfill cap | `40` issues/scan / `200` backfill cap | [docs/data-model.md](docs/data-model.md) |
+| Version & default retention caps | `100` versions/issue · `90` days retention (`RETENTION_DAYS_DEFAULT`) | [docs/data-model.md](docs/data-model.md) |
+| Forge execution ceilings (per spec) | `25 s` resolver functions · `55 s` Rovo actions | [docs/runbook.md](docs/runbook.md) |
 
 ## Related work
 
@@ -126,6 +150,16 @@ To connect an outside MCP client (see [docs/agent-surface.md](docs/agent-surface
 1. Install Redline on a Jira site where Rovo is active and ask a site/org admin to enable external access under **Connected apps**.
 2. Point the client to `https://mcp.atlassian.com/forge/<appId>` (for Claude Code: `claude mcp add --transport http redline https://mcp.atlassian.com/forge/<appId>`).
 3. Copy [app/skills/redline/SKILL.md](app/skills/redline/SKILL.md) into the client's skills folder.
+
+## What's next (planned roadmap)
+
+None of the items below are implemented in `1.1.0`; they outline planned post-Codegeist work:
+
+- **Two-person rule for High-risk proposals:** require an independent second reviewer when structural risk is `High` (requires extending project settings in [docs/data-model.md](docs/data-model.md)).
+- **Run-level undo (`T-S02`):** group proposals by agent run so teams can revert an entire multi-issue batch together.
+- **Per-agent auto-merge policies:** graduate trusted agents to automatic Low-risk merge individually, building on the Home page Agent Scorecard suggestion.
+- **Atlassian Marketplace listing & Teamwork Graph integration:** scheduled post-Codegeist to accommodate partner verification and Marketplace security review timelines.
+- **Confluence page support:** apply the same propose, review, merge, and undo lifecycle to Confluence documents.
 
 ## Licence
 
