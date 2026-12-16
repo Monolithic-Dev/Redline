@@ -1,4 +1,5 @@
 import { diffFields } from '../adf/diff.js';
+import { naiveLoss } from '../adf/naive.js';
 import { planRevert } from '../adf/patches.js';
 import { displayLines } from '../adf/plain.js';
 import { preserveReport } from '../adf/preserve.js';
@@ -152,6 +153,10 @@ export async function view(
         (cfg.allowSelfMerge || !isProposer)
     );
 
+    const computedNaiveLoss = deps.features.naiveLossCard
+      ? naiveLoss(curFs.description, plan.result.description, cs.ops)
+      : undefined;
+
     return {
       issue: { id: issue.id, key: issue.key, summary: issue.summary },
       currentTokens: plan.currentTokens,
@@ -164,6 +169,9 @@ export async function view(
       opStates: plan.opStates,
       diff,
       preserve,
+      ...(computedNaiveLoss && computedNaiveLoss.totalLost > 0
+        ? { naiveLoss: computedNaiveLoss }
+        : {}),
       risk,
       actions: {
         canMerge,

@@ -175,6 +175,11 @@ export async function invoke<T = unknown>(
             mcp: true,
             panelReview: true,
             revert: true,
+            naiveLossCard: true,
+            agentScorecard: true,
+            guidedTour: true,
+            prReviewShortcuts: true,
+            auditReport: true,
           },
           checks: [
             { name: 'kvs', ok: true, ms: 4 },
