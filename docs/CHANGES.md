@@ -47,3 +47,13 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Safety Corpus & Tests: 40 fixture pairs in `app/test/fixtures/safety/`, `46` Vitest test files (`315` passed, `1` skipped `T-E05`), and `24` passing Playwright UI/axe specs including `test/ui/history.spec.ts`.
 - UI: Added `DamageBanner.tsx` and `HistoryTab.tsx` (protection controls, version timeline, diff preview, field-selective restore, and undoable restore changesets).
 - Note: Live Jira Cloud `avi:jira:updated:issue` delay measurement and `SW-12` rehearsal remain pending live site deployment by Rk (`spikes/results.md`).
+
+---
+
+## Phase 6 Transition
+- Date: Tue 15 Dec 2026
+- Status: Phase 6 Assistant, Policy, and Settings Implemented (`T-E04`, `T-E05`)
+- Agent & Skill: Verified `app/agent/prompts/redline-agent.txt` matches `agent-surface.md` section 3.1; created `app/skills/redline/SKILL.md` matching section 4.
+- Resolvers & Policy: Registered all `22` of `22` resolvers (`admin.ts`: `getSettings`, `saveSettings`, `exportHistory`, `purgeData`, `getDiagnostics`); implemented `settings.ts`, `admin.ts`, and `auto_merge_low` policy (`E-C20`) in `propose.ts`.
+- UI & Tests: Added `LimitsLink.tsx` matching `submission.md` section 6, built `app/static/settings` Custom UI (`SettingsPage.tsx`), and verified `48` Vitest suites (`336` passed) + `27` Playwright UI/axe specs (including `test/ui/settings.spec.ts`).
+- Note: Live Jira Cloud site acceptance checks (Transcripts A/B/C and Devpost settings walkthrough) remain pending live `forge deploy` by Rk (`spikes/results.md`).
