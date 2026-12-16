@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { RedlineError } from '../../src/core/errors.js';
 import type { AdfDoc, Change, FieldSet } from '../../src/core/types.js';
 import { makeBlockRef } from '../../src/core/adf/blocks.js';
+import { applyResolved } from '../../src/core/adf/apply.js';
+import { tokenOf } from '../../src/core/adf/canonical.js';
+import { diffFields } from '../../src/core/adf/diff.js';
+import { readViewOf } from '../../src/core/adf/readview.js';
 import { resolveOp } from '../../src/core/adf/resolve.js';
+import { FIELD_MAX_BYTES, READ_TEXT_BUDGET_CHARS } from '../../src/core/limits.js';
 
 describe('anchor resolution (T-A04)', () => {
   const baseDoc: AdfDoc = {
@@ -290,5 +295,121 @@ describe('anchor resolution (T-A04)', () => {
     expect(() =>
       resolveOp(baseState, { field: 'description', op: 'delete_block' })
     ).toThrowError();
+  });
+
+  it('E-A14 insert_block_after anchored inside a table cell or list item inserts at top level after the container', () => {
+    const docWithListAndTable: AdfDoc = {
+      version: 1,
+      type: 'doc',
+      content: [
+        {
+          type: 'bulletList',
+          content: [
+            {
+              type: 'listItem',
+              content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Nested list item line' }] }],
+            },
+          ],
+        },
+        {
+          type: 'table',
+          content: [
+            {
+              type: 'tableRow',
+              content: [
+                {
+                  type: 'tableCell',
+                  content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Inside table cell line' }] }],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    };
+    const fs: FieldSet = { ...baseState, description: docWithListAndTable };
+    const afterList = resolveOp(fs, {
+      field: 'description',
+      op: 'insert_block_after',
+      afterText: 'Nested list item line',
+      markdown: 'Top-level paragraph after list',
+    });
+    expect(afterList).toMatchObject({ kind: 'insert', at: 1 });
+
+    const afterTable = resolveOp(fs, {
+      field: 'description',
+      op: 'insert_block_after',
+      afterText: 'Inside table cell line',
+      markdown: 'Top-level paragraph after table',
+    });
+    expect(afterTable).toMatchObject({ kind: 'insert', at: 2 });
+  });
+
+  it('E-A22 summary replace_text leaving empty or over 255 characters gives INVALID_INPUT', () => {
+    const emptyState: FieldSet = { ...baseState, summary: 'Only' };
+    expect(() =>
+      resolveOp(emptyState, { field: 'summary', op: 'replace_text', find: 'Only', replace: '' })
+    ).toThrowError(RedlineError);
+
+    expect(() =>
+      resolveOp(baseState, {
+        field: 'summary',
+        op: 'replace_text',
+        find: 'Title',
+        replace: 'X'.repeat(250),
+      })
+    ).toThrowError(RedlineError);
+  });
+
+  it('E-B03 description null is handled as empty doc with stable tokens and position inserts', () => {
+    const nullState = {
+      ...baseState,
+      description: null as unknown as AdfDoc,
+    };
+    const t1 = tokenOf('description', nullState.description);
+    const t2 = tokenOf('description', { version: 1, type: 'doc', content: [] });
+    expect(t1).toBe(t2);
+
+    const insStart = resolveOp(nullState, {
+      field: 'description',
+      op: 'insert_block_after',
+      position: 'start',
+      markdown: 'First block',
+    });
+    expect(insStart).toMatchObject({ kind: 'insert', at: 0 });
+    const next = applyResolved(nullState, insStart);
+    expect(next.description.content.length).toBe(1);
+  });
+
+  it('E-B11 near FIELD_MAX_BYTES (~2,000 blocks) finishes under 2s and truncates readView cleanly while tail anchors still resolve', () => {
+    const blocks = Array.from({ length: 1900 }, (_, i) => ({
+      type: 'paragraph',
+      content: [{ type: 'text', text: `Block ${String(i).padStart(4, '0')} ${'k'.repeat(28)}` }],
+    }));
+    const largeDoc: AdfDoc = { version: 1, type: 'doc', content: blocks };
+    const serializedBytes = Buffer.byteLength(JSON.stringify(largeDoc), 'utf8');
+    expect(serializedBytes).toBeLessThanOrEqual(FIELD_MAX_BYTES);
+    expect(serializedBytes).toBeGreaterThan(150_000);
+
+    const start = Date.now();
+    const view = readViewOf(largeDoc);
+    const fs: FieldSet = { ...baseState, description: largeDoc };
+    const resolved = resolveOp(fs, {
+      field: 'description',
+      op: 'replace_text',
+      find: 'Block 1899',
+      replace: 'Tail 1899',
+    });
+    const next = applyResolved(fs, resolved);
+    const diffs = diffFields(fs, next);
+    const tok = tokenOf('description', next.description);
+    const elapsedMs = Date.now() - start;
+
+    expect(view.truncated).toBe(true);
+    expect(view.blocks.length).toBeLessThan(blocks.length);
+    expect(READ_TEXT_BUDGET_CHARS).toBeGreaterThan(0);
+    expect(diffs.length).toBe(1);
+    expect(tok).toMatch(/^[0-9a-f]{32}$/);
+    expect(elapsedMs).toBeLessThan(2000);
   });
 });
