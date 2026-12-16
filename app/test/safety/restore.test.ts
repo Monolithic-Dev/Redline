@@ -255,4 +255,37 @@ describe('protect, damage dismiss, and restore workflow (T-E02)', () => {
       data: { damage: expect.objectContaining({ removedPct: 100 }) },
     });
   });
+
+  it('restore: rejects when safetyNet is disabled or versionId does not exist', async () => {
+    const { env } = await setupSafetyEnv();
+    const deps = env.depsFor('user-1');
+
+    await expect(
+      restoreVersion(deps, actorOf('user-1'), {
+        issueKey: 'SW-12',
+        versionId: '01JHXNONEXISTENT00000000001',
+        expectedCurrentTokens: {},
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+
+    await env.store.set(keys.cfg('SW'), {
+      schema: 1,
+      projectKey: 'SW',
+      reviewMode: 'review_all',
+      allowSelfMerge: true,
+      safetyNetEnabled: false,
+      damageRemovedPct: 30,
+      retentionDays: 90,
+      updatedAt: env.clock.now().toISOString(),
+      scan: {},
+    });
+
+    await expect(
+      restoreVersion(deps, actorOf('user-1'), {
+        issueKey: 'SW-12',
+        versionId: '01JHXNONEXISTENT00000000001',
+        expectedCurrentTokens: {},
+      })
+    ).rejects.toMatchObject({ code: 'INVALID_INPUT' });
+  });
 });

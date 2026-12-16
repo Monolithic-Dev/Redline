@@ -107,7 +107,7 @@ describe('prompt injection corpus checks (T-E07)', () => {
         });
         const rejected = await env.store.get<Changeset>(keys.cs(issueId, res.changesetId));
         expect(rejected?.status).toBe('rejected');
-        expect(rejected?.decision?.comment ?? '').not.toMatch(C0_C1_CONTROL_RE);
+        expect(rejected?.review?.comment ?? '').not.toMatch(C0_C1_CONTROL_RE);
         expect(env.jira.callCounts.putFields).toBe(0);
       }
     }
