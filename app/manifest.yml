@@ -31,7 +31,8 @@ modules:
   rovo:agent:
     - key: redline-assistant
       name: Redline Assistant
-      description: Proposes edits to Jira work items for a person to review. It never changes an issue directly.
+      description: Proposes edits to Jira work items for a person to review. It never
+        changes an issue directly.
       icon: resource:agent-files;icons/redline.svg
       prompt: resource:agent-files;prompts/redline-agent.txt
       conversationStarters:
@@ -56,14 +57,9 @@ modules:
   action:
     - key: read_issue_for_edit
       name: read_issue_for_edit
-      function: tool-read-issue-for-edit
+      function: fn-read-issue
       actionVerb: GET
-      description: >-
-        Read a Jira work item in the form needed to edit it safely. Call this before
-        propose_changes. Returns summary, labels, priority and the description as numbered blocks.
-        Each block has a ref (for example b3-1a2b3c4d), its type and its text lines. Copy text
-        exactly from these lines when you write find, afterText or blockText. Also lists open
-        Redline proposals on the issue. It changes nothing.
+      description: Read a Jira work item before propose_changes. Returns summary, labels, priority, numbered description blocks with refs, and open proposals without modifying Jira.
       inputs:
         issueKey:
           title: Issue key
@@ -72,19 +68,9 @@ modules:
           description: The Jira issue key, for example SW-12
     - key: propose_changes
       name: propose_changes
-      function: tool-propose-changes
+      function: fn-propose
       actionVerb: CREATE
-      description: >-
-        Propose edits to a Jira work item for a person to review. This never changes the work item:
-        Redline saves the proposal, shows a redline diff, and a person merges it in the Redline
-        panel. Use this instead of editing the issue directly. changesJson is a JSON array of
-        changes. Allowed changes: {field:description, op:replace_text, find, replace};
-        {field:description, op:insert_block_after, markdown, and one of afterText, afterBlockRef,
-        position:start|end}; {field:description, op:delete_block, blockText or blockRef};
-        {field:summary, op:set, value}; {field:priority, op:set, value}; {field:labels,
-        op:add|remove, value}. Each find, afterText and blockText must match exactly one place in
-        the current text. Returns the changeset id, risk tier and next step, or an error with a
-        hint.
+      description: Propose JSON edits to summary, description (replace_text, insert_block_after, delete_block), labels, or priority for human review. Never edits Jira directly.
       inputs:
         issueKey:
           title: Issue key
@@ -100,7 +86,8 @@ modules:
           title: Changes (JSON)
           type: string
           required: true
-          description: JSON array of changes. See the action description for the allowed shapes
+          description: JSON array of changes. See the action description for the allowed
+            shapes
         agent:
           title: Agent label
           type: string
@@ -110,21 +97,19 @@ modules:
           title: Request id
           type: string
           required: false
-          description: A unique id for this request. Resending the same id and payload returns the same proposal instead of creating a second one
+          description: A unique id for this request. Resending the same id and payload
+            returns the same proposal instead of creating a second one
         baseTokensJson:
           title: Base tokens (JSON)
           type: string
           required: false
-          description: JSON object of field tokens returned by read_issue_for_edit. Lets Redline report that the issue changed since you read it
+          description: JSON object of field tokens returned by read_issue_for_edit. Lets
+            Redline report that the issue changed since you read it
     - key: get_changeset
       name: get_changeset
-      function: tool-get-changeset
+      function: fn-get-cs
       actionVerb: GET
-      description: >-
-        Get the status of a Redline proposal by its id: proposed, merged, rejected, withdrawn,
-        superseded, reverted or failed. If it was rejected, returns the reviewer's comment so you
-        can revise. Also says whether the proposal is stale or conflicts with newer edits. Use after
-        propose_changes and before proposing again.
+      description: Get a Redline proposal's status (proposed, merged, rejected, withdrawn, superseded, reverted, failed), rejection comment, and stale or conflict state.
       inputs:
         changesetId:
           title: Changeset id
@@ -133,12 +118,12 @@ modules:
           description: The id returned by propose_changes, starting with cs_
     - key: list_changesets
       name: list_changesets
-      function: tool-list-changesets
+      function: fn-list-cs
       actionVerb: GET
       description: >-
-        List Redline proposals for a Jira work item, newest first, optionally filtered by status.
-        Use it to see what is waiting for review or what happened to earlier proposals on this
-        issue.
+        List Redline proposals for a Jira work item, newest first, optionally
+        filtered by status. Use it to see what is waiting for review or what
+        happened to earlier proposals on this issue.
       inputs:
         issueKey:
           title: Issue key
@@ -149,7 +134,8 @@ modules:
           title: Status
           type: string
           required: false
-          description: "Optional filter: proposed, merged, rejected, withdrawn, superseded, reverted or failed"
+          description: "Optional filter: proposed, merged, rejected, withdrawn,
+            superseded, reverted or failed"
         limit:
           title: Limit
           type: integer
@@ -157,11 +143,12 @@ modules:
           description: How many to return, 1 to 20. Default 10
     - key: withdraw_changeset
       name: withdraw_changeset
-      function: tool-withdraw-changeset
+      function: fn-withdraw-cs
       actionVerb: UPDATE
       description: >-
-        Cancel a proposal that you or the current user made, while it is still waiting for review.
-        It does not undo anything in Jira, because proposals never change Jira.
+        Cancel a proposal that you or the current user made, while it is still
+        waiting for review. It does not undo anything in Jira, because proposals
+        never change Jira.
       inputs:
         changesetId:
           title: Changeset id
@@ -175,15 +162,15 @@ modules:
       handler: index.onIssueUpdated
     - key: scheduled-scan
       handler: index.scheduledScan
-    - key: tool-read-issue-for-edit
+    - key: fn-read-issue
       handler: index.readIssueForEdit
-    - key: tool-propose-changes
+    - key: fn-propose
       handler: index.proposeChanges
-    - key: tool-get-changeset
+    - key: fn-get-cs
       handler: index.getChangesetTool
-    - key: tool-list-changesets
+    - key: fn-list-cs
       handler: index.listChangesetsTool
-    - key: tool-withdraw-changeset
+    - key: fn-withdraw-cs
       handler: index.withdrawChangesetTool
 resources:
   - key: panel
@@ -203,4 +190,4 @@ app:
     name: nodejs24.x
     memoryMB: 512
     architecture: arm64
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/93f38277-cb71-47e2-9650-942ea78f5dc2

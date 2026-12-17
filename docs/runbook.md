@@ -72,6 +72,6 @@ Production alerting rules are configured in the Atlassian Developer Console ([Fo
 | **Invocation Success Rate** | Success Rate (%) | **Major:** < 95%, **Critical:** < 85% | 2 consecutive periods | Run `forge logs -e production`, inspect failing resolver/trigger name, run **Settings -> Diagnostics -> Run checks**, roll back tag if regression started after deploy |
 | **Invocation Errors** | Error Count | **Minor:** >= 5, **Critical:** >= 20 | 2 consecutive periods | Inspect error codes (`CONFLICT`, `PERMISSION_DENIED`, `RATE_LIMIT`, Jira API 5xx), confirm zero `SECURITY VIOLATION` or `storage` failures, rollback if needed |
 
-### "Runs on Atlassian" Verification (Pending Live CLI Check)
+### "Runs on Atlassian" Verification
 
-Because [app/manifest.yml](../app/manifest.yml) declares zero `permissions.external` egress domains and uses only Atlassian-hosted Forge compute and `storage:app`, Redline is designed to qualify for **Runs on Atlassian**. After `forge login` and production deploy, verify eligibility explicitly in Atlassian Developer Console / Forge CLI before citing badge status publicly.
+Because [app/manifest.yml](../app/manifest.yml) declares zero `permissions.external` egress domains and uses only Atlassian-hosted Forge compute and `storage:app`, `npx forge deploy -e development --non-interactive` confirmed: `The version of your app [2.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.` Re-verify on `forge deploy -e production` after tagging.
