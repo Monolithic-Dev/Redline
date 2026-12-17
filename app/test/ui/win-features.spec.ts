@@ -142,3 +142,59 @@ test.describe('Feature D: PR Review keyboard shortcuts and summary strip', () =>
     expect(axe.violations).toEqual([]);
   });
 });
+
+test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboard', () => {
+  test('ui composer: creates a proposal on any issue without Rovo and opens diff + Merge cleanly', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=empty');
+    await page.getByTestId('btn-open-composer').click();
+    await expect(page.getByTestId('proposal-composer')).toBeVisible();
+
+    await page.getByTestId('composer-rationale').fill('Add rollout checklist for QA');
+    await page.getByTestId('composer-markdown').fill('## Rollout check\n- Smoke check passed');
+    await page.getByTestId('btn-composer-submit').click();
+
+    await expect(page.getByTestId('detail-root')).toBeVisible();
+    await expect(page.getByTestId('detail-rationale')).toContainText('Add rollout checklist for QA');
+    await expect(page.getByTestId('btn-merge')).toBeEnabled();
+
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
+
+  test('ui home dashboard: displays KPI strip, filters activity by agent & status, triggers router.open, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=home-scorecard');
+    await expect(page.getByTestId('home-kpis')).toBeVisible();
+    await expect(page.getByTestId('kpi-merged')).toHaveText('30');
+    await expect(page.getByTestId('kpi-undone')).toHaveText('2');
+    await expect(page.getByTestId('kpi-protected')).toHaveText('2');
+
+    await expect(page.getByTestId('home-activity')).toBeVisible();
+    const initialCount = await page.getByTestId('activity-row').count();
+    expect(initialCount).toBeGreaterThan(0);
+
+    await page.getByTestId('filter-status').selectOption('reverted');
+    const revertedCount = await page.getByTestId('activity-row').count();
+    expect(revertedCount).toBe(1);
+
+    await page.getByTestId('filter-status').selectOption('all');
+    await page.getByTestId('filter-agent').selectOption('TrustedBot');
+    const botRows = await page.getByTestId('activity-row').count();
+    expect(botRows).toBe(12);
+
+    await page.getByTestId('btn-copy-mcp').click();
+    await expect(page.getByTestId('btn-copy-mcp')).toContainText('Copied');
+
+    await page.getByTestId('btn-open-sample-SW-12').click();
+    const lastNav = await page.evaluate(
+      () => (window as unknown as { __redlineLastNav?: string }).__redlineLastNav
+    );
+    expect(lastNav).toBe('/browse/SW-12');
+
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
+});
