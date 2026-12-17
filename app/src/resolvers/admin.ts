@@ -10,11 +10,11 @@ import type {
   PurgeDataRes,
   SaveSettingsReq,
   SaveSettingsRes,
-} from '../core/api.js';
-import { exportHistory, getDiagnostics, purgeData } from '../core/service/admin.js';
-import { getSettings, saveSettings } from '../core/service/settings.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { guard } from './guard.js';
+} from '../core/api';
+import { exportHistory, getDiagnostics, purgeData } from '../core/service/admin';
+import { getSettings, saveSettings } from '../core/service/settings';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { guard } from './guard';
 
 export const projectKeySchema = z.object({ projectKey: z.string().min(1) }).strict();
 

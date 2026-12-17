@@ -1,8 +1,8 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
-import type { AdfDoc, AdfNode, Counts, PreserveReport } from '../types.js';
-import { blocksOf } from './blocks.js';
-import { KNOWN_NODES } from './known.js';
-import { leavesOf, plainOf } from './plain.js';
+import type { AdfDoc, AdfNode, Counts, PreserveReport } from '../types';
+import { blocksOf } from './blocks';
+import { KNOWN_NODES } from './known';
+import { leavesOf, plainOf } from './plain';
 
 export function countNodes(doc: AdfDoc | null | undefined): Counts {
   const counts: Counts = {

@@ -1,7 +1,7 @@
 import { diffArrays, diffWordsWithSpace } from 'diff';
-import type { DiffBlock, DiffLine, FieldDiff, FieldName, FieldSet, Segment } from '../types.js';
-import { blocksOf } from './blocks.js';
-import { displayLines } from './plain.js';
+import type { DiffBlock, DiffLine, FieldDiff, FieldName, FieldSet, Segment } from '../types';
+import { blocksOf } from './blocks';
+import { displayLines } from './plain';
 
 export function diffFields(before: FieldSet, after: FieldSet): FieldDiff[] {
   const result: FieldDiff[] = [];

@@ -1,9 +1,9 @@
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { DAMAGE_REMOVED_PCT_DEFAULT, DEFAULT_RETENTION_DAYS } from '../limits.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
-import type { Actor, MetricsRecord, ProjectConfig } from '../types.js';
-import { SCHEMA } from '../version.js';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { DAMAGE_REMOVED_PCT_DEFAULT, DEFAULT_RETENTION_DAYS } from '../limits';
+import type { Deps, IssueSnapshot } from '../ports';
+import type { Actor, MetricsRecord, ProjectConfig } from '../types';
+import { SCHEMA } from '../version';
 
 const CHANGESET_ID_RE = /^cs_(\d{1,12})_([0-9A-HJKMNP-TV-Z]{26})$/;
 

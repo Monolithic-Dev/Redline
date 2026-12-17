@@ -3,12 +3,12 @@ import type {
   ExportHistoryRes,
   PurgeDataReq,
   PurgeDataRes,
-} from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { DEFAULT_RETENTION_DAYS } from '../limits.js';
-import type { Deps } from '../ports.js';
-import { PURGE_BUDGET } from '../safety/scan.js';
+} from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { DEFAULT_RETENTION_DAYS } from '../limits';
+import type { Deps } from '../ports';
+import { PURGE_BUDGET } from '../safety/scan';
 import type {
   Actor,
   Changeset,
@@ -16,11 +16,11 @@ import type {
   ProtRecord,
   SnapshotRecord,
   VersionRecord,
-} from '../types.js';
-import { CONTRACT_VERSION, SCHEMA } from '../version.js';
-import { needProjectAdmin, readProjectConfig } from './authorize.js';
-import { listAllByPrefix } from './lock.js';
-import { countProtectedInProject } from './settings.js';
+} from '../types';
+import { CONTRACT_VERSION, SCHEMA } from '../version';
+import { needProjectAdmin, readProjectConfig } from './authorize';
+import { listAllByPrefix } from './lock';
+import { countProtectedInProject } from './settings';
 
 const MAX_EXPORT_BYTES = 2 * 1024 * 1024;
 const DAY_MS = 86_400_000;

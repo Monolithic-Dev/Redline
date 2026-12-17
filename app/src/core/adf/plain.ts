@@ -1,5 +1,5 @@
-import type { AdfMark, AdfNode } from '../types.js';
-import { atomToken, isInlineAtom } from './known.js';
+import type { AdfMark, AdfNode } from '../types';
+import { atomToken, isInlineAtom } from './known';
 
 export const LEAF_NODE_TYPES = new Set<string>([
   'paragraph',

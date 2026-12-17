@@ -1,6 +1,6 @@
-import { makeDeps } from '../adapters/deps.js';
-import type { Deps } from '../core/ports.js';
-import { runScheduledMaintenance } from '../core/safety/scan.js';
+import { makeDeps } from '../adapters/deps';
+import type { Deps } from '../core/ports';
+import { runScheduledMaintenance } from '../core/safety/scan';
 
 export type DepsFactory = (opName: string, ctx: Record<string, unknown>) => Deps;
 

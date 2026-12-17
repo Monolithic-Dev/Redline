@@ -1,9 +1,9 @@
-import { tokenOf } from '../adf/canonical.js';
-import type { ProposeResult } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { KVS_PAGE, LOCK_TTL_SECONDS, RECONCILE_AFTER_SECONDS } from '../limits.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
+import { tokenOf } from '../adf/canonical';
+import type { ProposeResult } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { KVS_PAGE, LOCK_TTL_SECONDS, RECONCILE_AFTER_SECONDS } from '../limits';
+import type { Deps, IssueSnapshot } from '../ports';
 import type {
   AdfDoc,
   Changeset,
@@ -13,8 +13,8 @@ import type {
   LockRecord,
   ReqRecord,
   Tokens,
-} from '../types.js';
-import { recordMetric } from './authorize.js';
+} from '../types';
+import { recordMetric } from './authorize';
 
 export const EMPTY_ADF_DOC: AdfDoc = { type: 'doc', version: 1, content: [] };
 

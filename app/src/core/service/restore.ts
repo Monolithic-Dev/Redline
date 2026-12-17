@@ -1,13 +1,13 @@
-import { tokenOf } from '../adf/canonical.js';
-import { verifyWrite } from '../adf/merge.js';
-import { derivePatches } from '../adf/patches.js';
-import { preserveReport } from '../adf/preserve.js';
-import { assessRisk } from '../adf/risk.js';
-import type { RestoreReq, RestoreRes } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import type { Deps, FieldWrite } from '../ports.js';
-import { FIELD_ORDER, loadVersionFields, recordVersion, type StoreTxOp } from '../safety/versions.js';
+import { tokenOf } from '../adf/canonical';
+import { verifyWrite } from '../adf/merge';
+import { derivePatches } from '../adf/patches';
+import { preserveReport } from '../adf/preserve';
+import { assessRisk } from '../adf/risk';
+import type { RestoreReq, RestoreRes } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import type { Deps, FieldWrite } from '../ports';
+import { FIELD_ORDER, loadVersionFields, recordVersion, type StoreTxOp } from '../safety/versions';
 import type {
   Actor,
   Changeset,
@@ -17,9 +17,9 @@ import type {
   ProtRecord,
   Tokens,
   VersionRecord,
-} from '../types.js';
-import { SCHEMA } from '../version.js';
-import { needEdit, needView, readProjectConfig, recordMetric } from './authorize.js';
+} from '../types';
+import { SCHEMA } from '../version';
+import { needEdit, needView, readProjectConfig, recordMetric } from './authorize';
 import {
   acquireLock,
   clearIntent,
@@ -27,8 +27,8 @@ import {
   releaseLock,
   tokensForFieldSet,
   writeIntent,
-} from './lock.js';
-import { summarize } from './summary.js';
+} from './lock';
+import { summarize } from './summary';
 
 function buildRestoreWrite(
   cur: FieldSet,

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { diffFields } from '../core/adf/diff.js';
-import { preserveReport } from '../core/adf/preserve.js';
+import { diffFields } from '../core/adf/diff';
+import { preserveReport } from '../core/adf/preserve';
 import type {
   DismissDamageReq,
   DismissDamageRes,
@@ -15,31 +15,31 @@ import type {
   ScanNowReq,
   ScanNowRes,
   VersionSummary,
-} from '../core/api.js';
-import { RedlineError } from '../core/errors.js';
-import { keys } from '../core/keys.js';
-import { KVS_PAGE, MAX_VERSIONS_PER_ISSUE } from '../core/limits.js';
-import type { Deps } from '../core/ports.js';
-import { backfillPage, scanIssue, scanProjects } from '../core/safety/scan.js';
+} from '../core/api';
+import { RedlineError } from '../core/errors';
+import { keys } from '../core/keys';
+import { KVS_PAGE, MAX_VERSIONS_PER_ISSUE } from '../core/limits';
+import type { Deps } from '../core/ports';
+import { backfillPage, scanIssue, scanProjects } from '../core/safety/scan';
 import {
   ensureBaseline,
   FIELD_ORDER,
   loadVersionFields,
   tokensEqual,
-} from '../core/safety/versions.js';
+} from '../core/safety/versions';
 import {
   needEdit,
   needProjectAdmin,
   needView,
   readProjectConfig,
-} from '../core/service/authorize.js';
+} from '../core/service/authorize';
 import {
   EMPTY_ADF_DOC,
   issueToFieldSet,
   listAllByPrefix,
   tokensForFieldSet,
-} from '../core/service/lock.js';
-import { restoreVersion as restoreVersionService } from '../core/service/restore.js';
+} from '../core/service/lock';
+import { restoreVersion as restoreVersionService } from '../core/service/restore';
 import type {
   Actor,
   DamageFlag,
@@ -47,9 +47,9 @@ import type {
   ProtRecord,
   SnapshotRecord,
   VersionRecord,
-} from '../core/types.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { guard } from './guard.js';
+} from '../core/types';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { guard } from './guard';
 
 const fieldNameSchema = z.enum(['description', 'summary', 'labels', 'priority']);
 

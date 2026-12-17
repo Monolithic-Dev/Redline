@@ -1,7 +1,7 @@
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { DEFAULT_RETENTION_DAYS, RECONCILE_AFTER_SECONDS } from '../limits.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { DEFAULT_RETENTION_DAYS, RECONCILE_AFTER_SECONDS } from '../limits';
+import type { Deps, IssueSnapshot } from '../ports';
 import type {
   Actor,
   Changeset,
@@ -10,11 +10,11 @@ import type {
   ProtRecord,
   SnapshotRecord,
   VersionRecord,
-} from '../types.js';
-import { readProjectConfig } from '../service/authorize.js';
-import { listAllByPrefix, reconcile } from '../service/lock.js';
-import { recordChangeAndDamage } from './events.js';
-import { ensureBaseline } from './versions.js';
+} from '../types';
+import { readProjectConfig } from '../service/authorize';
+import { listAllByPrefix, reconcile } from '../service/lock';
+import { recordChangeAndDamage } from './events';
+import { ensureBaseline } from './versions';
 
 export const SCAN_BATCH = 40;
 export const BACKFILL_CAP = 200;

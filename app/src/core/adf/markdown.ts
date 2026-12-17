@@ -1,8 +1,8 @@
 import MarkdownIt from 'markdown-it';
 import type Token from 'markdown-it/lib/token.mjs';
-import { RedlineError } from '../errors.js';
-import { MAX_BLOCKS, MAX_MARKDOWN_CHARS } from '../limits.js';
-import type { AdfMark, AdfNode } from '../types.js';
+import { RedlineError } from '../errors';
+import { MAX_BLOCKS, MAX_MARKDOWN_CHARS } from '../limits';
+import type { AdfMark, AdfNode } from '../types';
 
 interface MarkdownToken {
   type: string;

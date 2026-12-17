@@ -6,21 +6,21 @@ import type {
   ProposeFromPanelRes,
   RevertRes,
   StatusRes,
-} from '../core/api.js';
-import { RedlineError } from '../core/errors.js';
-import { keys } from '../core/keys.js';
-import { needEdit, needView, parseChangesetId } from '../core/service/authorize.js';
-import { listAllByPrefix, reconcile } from '../core/service/lock.js';
-import { merge } from '../core/service/merge.js';
-import { propose } from '../core/service/propose.js';
-import { reject, withdraw } from '../core/service/reject.js';
-import { revert } from '../core/service/revert.js';
-import { toPublicChangeset } from '../core/service/summary.js';
-import { view, viewList } from '../core/service/view.js';
-import type { Change, Changeset } from '../core/types.js';
-import { SCHEMA } from '../core/version.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { guard } from './guard.js';
+} from '../core/api';
+import { RedlineError } from '../core/errors';
+import { keys } from '../core/keys';
+import { needEdit, needView, parseChangesetId } from '../core/service/authorize';
+import { listAllByPrefix, reconcile } from '../core/service/lock';
+import { merge } from '../core/service/merge';
+import { propose } from '../core/service/propose';
+import { reject, withdraw } from '../core/service/reject';
+import { revert } from '../core/service/revert';
+import { toPublicChangeset } from '../core/service/summary';
+import { view, viewList } from '../core/service/view';
+import type { Change, Changeset } from '../core/types';
+import { SCHEMA } from '../core/version';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { guard } from './guard';
 
 const statusEnum = z.enum([
   'proposed',

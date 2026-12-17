@@ -1,7 +1,7 @@
-import { markdownToAdf } from '../adf/markdown.js';
-import type { ChangesetPublic, ChangesetSummary } from '../api.js';
-import type { Change, Changeset } from '../types.js';
-import { stripControlChars } from './authorize.js';
+import { markdownToAdf } from '../adf/markdown';
+import type { ChangesetPublic, ChangesetSummary } from '../api';
+import type { Change, Changeset } from '../types';
+import { stripControlChars } from './authorize';
 
 function cut120(s: string): string {
   return s.length > 120 ? `${s.slice(0, 117)}...` : s;

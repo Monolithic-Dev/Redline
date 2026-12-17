@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import type { AdfDoc, AdfMark, AdfNode, FieldName, FieldSet, Tokens } from '../types.js';
+import type { AdfDoc, AdfMark, AdfNode, FieldName, FieldSet, Tokens } from '../types';
 
 export const VOLATILE_ATTRS = new Set<string>([
   'localId',

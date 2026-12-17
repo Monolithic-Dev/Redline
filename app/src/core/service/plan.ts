@@ -1,11 +1,11 @@
-import { applyResolved } from '../adf/apply.js';
-import { blocksOf } from '../adf/blocks.js';
-import { markdownToAdf } from '../adf/markdown.js';
-import { leavesOf, plainOf } from '../adf/plain.js';
-import { resolveOp } from '../adf/resolve.js';
-import { RedlineError } from '../errors.js';
-import type { Change, ErrorCode, FieldName, FieldSet, OpState, Tokens } from '../types.js';
-import { tokensForFieldSet } from './lock.js';
+import { applyResolved } from '../adf/apply';
+import { blocksOf } from '../adf/blocks';
+import { markdownToAdf } from '../adf/markdown';
+import { leavesOf, plainOf } from '../adf/plain';
+import { resolveOp } from '../adf/resolve';
+import { RedlineError } from '../errors';
+import type { Change, ErrorCode, FieldName, FieldSet, OpState, Tokens } from '../types';
+import { tokensForFieldSet } from './lock';
 
 export interface PlanMergeResult {
   result: FieldSet;

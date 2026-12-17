@@ -1,5 +1,5 @@
-import { keys } from '../keys.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
+import { keys } from '../keys';
+import type { Deps, IssueSnapshot } from '../ports';
 import type {
   Actor,
   AdfDoc,
@@ -10,11 +10,11 @@ import type {
   ProtRecord,
   SnapshotRecord,
   Tokens,
-} from '../types.js';
-import { readProjectConfig, recordMetric } from '../service/authorize.js';
-import { issueToFieldSet, tokensForFieldSet } from '../service/lock.js';
-import { detectDamage } from './damage.js';
-import { FIELD_ORDER, recordVersion, tokensEqual, type VLastRecord } from './versions.js';
+} from '../types';
+import { readProjectConfig, recordMetric } from '../service/authorize';
+import { issueToFieldSet, tokensForFieldSet } from '../service/lock';
+import { detectDamage } from './damage';
+import { FIELD_ORDER, recordVersion, tokensEqual, type VLastRecord } from './versions';
 
 export interface ParsedUpdatedEvent {
   issueId?: string;

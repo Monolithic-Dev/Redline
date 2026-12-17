@@ -1,29 +1,29 @@
 import { z } from 'zod';
-import { makeDeps } from '../adapters/deps.js';
-import { diffFields } from '../core/adf/diff.js';
-import { readViewOf } from '../core/adf/readview.js';
-import type { ReadIssueOutput } from '../core/api.js';
-import { RedlineError, toApiError } from '../core/errors.js';
-import { keys } from '../core/keys.js';
-import { READ_TEXT_BUDGET_CHARS } from '../core/limits.js';
-import type { Deps } from '../core/ports.js';
+import { makeDeps } from '../adapters/deps';
+import { diffFields } from '../core/adf/diff';
+import { readViewOf } from '../core/adf/readview';
+import type { ReadIssueOutput } from '../core/api';
+import { RedlineError, toApiError } from '../core/errors';
+import { keys } from '../core/keys';
+import { READ_TEXT_BUDGET_CHARS } from '../core/limits';
+import type { Deps } from '../core/ports';
 import {
   needView,
   parseChangesetId,
   stripControlChars,
-} from '../core/service/authorize.js';
+} from '../core/service/authorize';
 import {
   issueToFieldSet,
   listAllByPrefix,
   reconcile,
   tokensForFieldSet,
-} from '../core/service/lock.js';
-import { planMerge } from '../core/service/plan.js';
-import { propose } from '../core/service/propose.js';
-import { withdraw } from '../core/service/reject.js';
-import { viewList } from '../core/service/view.js';
-import type { Actor, Changeset, FieldDiff, Via } from '../core/types.js';
-import { SCHEMA } from '../core/version.js';
+} from '../core/service/lock';
+import { planMerge } from '../core/service/plan';
+import { propose } from '../core/service/propose';
+import { withdraw } from '../core/service/reject';
+import { viewList } from '../core/service/view';
+import type { Actor, Changeset, FieldDiff, Via } from '../core/types';
+import { SCHEMA } from '../core/version';
 
 export interface ToolContext {
   accountId?: string;

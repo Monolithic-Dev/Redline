@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import type { GetSettingsRes, SaveSettingsReq, SaveSettingsRes, SettingsView } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import type { Deps } from '../ports.js';
-import type { Actor, ProjectConfig, ProtRecord } from '../types.js';
-import { SCHEMA } from '../version.js';
-import { defaultProjectConfig, needProjectAdmin, readProjectConfig } from './authorize.js';
-import { listAllByPrefix } from './lock.js';
+import type { GetSettingsRes, SaveSettingsReq, SaveSettingsRes, SettingsView } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import type { Deps } from '../ports';
+import type { Actor, ProjectConfig, ProtRecord } from '../types';
+import { SCHEMA } from '../version';
+import { defaultProjectConfig, needProjectAdmin, readProjectConfig } from './authorize';
+import { listAllByPrefix } from './lock';
 
 const PROTECTED_COUNT_CAP = 500;
 

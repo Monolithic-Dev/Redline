@@ -1,12 +1,12 @@
-import { applyResolved } from '../adf/apply.js';
-import { canonicalJson, sha256hex } from '../adf/canonical.js';
-import { diffFields } from '../adf/diff.js';
-import { preserveReport } from '../adf/preserve.js';
-import { resolveOp } from '../adf/resolve.js';
-import { assessRisk } from '../adf/risk.js';
-import type { ProposeResult } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
+import { applyResolved } from '../adf/apply';
+import { canonicalJson, sha256hex } from '../adf/canonical';
+import { diffFields } from '../adf/diff';
+import { preserveReport } from '../adf/preserve';
+import { resolveOp } from '../adf/resolve';
+import { assessRisk } from '../adf/risk';
+import type { ProposeResult } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
 import {
   FIELD_MAX_BYTES,
   MAX_CHANGESETS_PER_ISSUE,
@@ -16,8 +16,8 @@ import {
   MAX_OPS,
   MAX_RATIONALE_CHARS,
   MAX_REPLACE_CHARS,
-} from '../limits.js';
-import type { Deps } from '../ports.js';
+} from '../limits';
+import type { Deps } from '../ports';
 import type {
   Actor,
   Change,
@@ -25,9 +25,9 @@ import type {
   FieldName,
   Tokens,
   Via,
-} from '../types.js';
-import { SCHEMA } from '../version.js';
-import { needView, readProjectConfig, recordMetric, stripControlChars } from './authorize.js';
+} from '../types';
+import { SCHEMA } from '../version';
+import { needView, readProjectConfig, recordMetric, stripControlChars } from './authorize';
 import {
   acquireLock,
   claimRequest,
@@ -37,9 +37,9 @@ import {
   releaseLock,
   releaseRequestClaim,
   tokensForFieldSet,
-} from './lock.js';
-import { merge } from './merge.js';
-import { summaryLine } from './summary.js';
+} from './lock';
+import { merge } from './merge';
+import { summaryLine } from './summary';
 
 const MAX_AGENT_NAME_CHARS = 60;
 const MAX_REQUEST_ID_CHARS = 80;

@@ -1,13 +1,13 @@
-import { canonicalJson, tokenOf } from '../adf/canonical.js';
-import { verifyWrite } from '../adf/merge.js';
-import { derivePatches } from '../adf/patches.js';
-import { preserveReport } from '../adf/preserve.js';
-import { assessRisk } from '../adf/risk.js';
-import type { MergeReq, MergeRes } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import type { Deps, FieldWrite } from '../ports.js';
-import { recordVersion, type StoreTxOp } from '../safety/versions.js';
+import { canonicalJson, tokenOf } from '../adf/canonical';
+import { verifyWrite } from '../adf/merge';
+import { derivePatches } from '../adf/patches';
+import { preserveReport } from '../adf/preserve';
+import { assessRisk } from '../adf/risk';
+import type { MergeReq, MergeRes } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import type { Deps, FieldWrite } from '../ports';
+import { recordVersion, type StoreTxOp } from '../safety/versions';
 import type {
   Actor,
   Changeset,
@@ -16,8 +16,8 @@ import type {
   LastWrite,
   ProtRecord,
   Tokens,
-} from '../types.js';
-import { parseChangesetId, readProjectConfig, recordMetric } from './authorize.js';
+} from '../types';
+import { parseChangesetId, readProjectConfig, recordMetric } from './authorize';
 import {
   acquireLock,
   clearIntent,
@@ -25,9 +25,9 @@ import {
   releaseLock,
   tokensForFieldSet,
   writeIntent,
-} from './lock.js';
-import { planMerge } from './plan.js';
-import { summarize } from './summary.js';
+} from './lock';
+import { planMerge } from './plan';
+import { summarize } from './summary';
 
 export interface MergeOptions {
   auto?: boolean;

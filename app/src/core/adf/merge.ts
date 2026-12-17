@@ -1,10 +1,10 @@
-import { RedlineError } from '../errors.js';
-import type { Change, FieldName, FieldSet, OpState } from '../types.js';
-import { applyResolved } from './apply.js';
-import { tokenOf } from './canonical.js';
-import { countNodes } from './preserve.js';
-import { displayLines } from './plain.js';
-import { resolveOp } from './resolve.js';
+import { RedlineError } from '../errors';
+import type { Change, FieldName, FieldSet, OpState } from '../types';
+import { applyResolved } from './apply';
+import { tokenOf } from './canonical';
+import { countNodes } from './preserve';
+import { displayLines } from './plain';
+import { resolveOp } from './resolve';
 
 export interface MergePlan {
   result: FieldSet;

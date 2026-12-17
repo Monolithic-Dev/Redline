@@ -1,15 +1,15 @@
 import { z } from 'zod';
-import type { ChangesetSummary, CreateSampleRes, HomeState } from '../core/api.js';
-import { keys } from '../core/keys.js';
-import type { Deps } from '../core/ports.js';
-import { listAllByPrefix } from '../core/service/lock.js';
-import { createSample } from '../core/service/sample.js';
-import { countProtectedInProject } from '../core/service/settings.js';
-import { summarize } from '../core/service/summary.js';
-import type { Changeset } from '../core/types.js';
-import { CONTRACT_VERSION, SCHEMA } from '../core/version.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { guard } from './guard.js';
+import type { ChangesetSummary, CreateSampleRes, HomeState } from '../core/api';
+import { keys } from '../core/keys';
+import type { Deps } from '../core/ports';
+import { listAllByPrefix } from '../core/service/lock';
+import { createSample } from '../core/service/sample';
+import { countProtectedInProject } from '../core/service/settings';
+import { summarize } from '../core/service/summary';
+import type { Changeset } from '../core/types';
+import { CONTRACT_VERSION, SCHEMA } from '../core/version';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { guard } from './guard';
 
 interface QueueEntry {
   changesetId: string;

@@ -4,10 +4,10 @@
  * Pure TypeScript (zero Forge imports, zero Clock/Math.random).
  */
 
-import type { NaiveLossReport } from '../api.js';
-import type { AdfDoc, AdfNode, Change } from '../types.js';
-import { markdownToAdf } from './markdown.js';
-import { countNodes } from './preserve.js';
+import type { NaiveLossReport } from '../api';
+import type { AdfDoc, AdfNode, Change } from '../types';
+import { markdownToAdf } from './markdown';
+import { countNodes } from './preserve';
 
 export interface ExtendedCounts {
   media: number;
