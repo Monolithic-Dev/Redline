@@ -90,6 +90,139 @@ export async function invoke<T = unknown>(
       return { ok: true, data: found } as T;
     }
 
+    case 'proposeFromPanel': {
+      const rationale = String(payload.rationale ?? '').trim();
+      const changes = Array.isArray(payload.changes) ? payload.changes : [];
+      if (!rationale || changes.length === 0) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'Rationale and at least one change are required.',
+            retryable: false,
+          },
+        } as T;
+      }
+      const firstOp = (changes[0] ?? {}) as Record<string, unknown>;
+      if (firstOp.op === 'replace_text' && firstOp.find === '__MISSING__') {
+        return {
+          ok: false,
+          error: {
+            code: 'ANCHOR_NOT_FOUND',
+            message: 'This text is no longer in the issue.',
+            hint: 'Copy exact wording from the issue description.',
+            retryable: false,
+          },
+        } as T;
+      }
+      const nextIdx = Object.keys(s.changesets).length + 1;
+      const newId = `cs_10012_01JHXPANEL0000000000000${String(nextIdx).padStart(2, '0')}`;
+      const newSummaryLine =
+        firstOp.field === 'summary'
+          ? `set summary to ${String(firstOp.value ?? '')}`
+          : firstOp.field === 'labels'
+            ? `add label ${String(firstOp.value ?? '')}`
+            : firstOp.op === 'insert_block_after'
+              ? 'insert 1 block'
+              : 'edit text';
+      const nowIso = '2026-12-03T09:21:00.000Z';
+      const summary = {
+        id: newId,
+        issueKey: s.issueKey,
+        status: 'proposed' as const,
+        via: 'panel' as const,
+        agentName: null,
+        proposedBy: { accountId: 'user-1', displayName: 'Rk', kind: 'person' as const },
+        riskTier: 'low' as const,
+        rationale,
+        opCount: changes.length,
+        summaryLine: newSummaryLine,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      };
+      s.issueState.open = [summary, ...s.issueState.open];
+      s.changesets[newId] = {
+        changeset: {
+          ...summary,
+          schema: 1,
+          issueId: '10012',
+          projectKey: 'SW',
+          risk: { tier: 'low', reasons: [] },
+          opLabels: [newSummaryLine],
+          preserve: {
+            before: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+            after: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+            lost: {},
+            removedPct: 0,
+          },
+          flags: {},
+          events: [{ at: nowIso, type: 'proposed', by: { accountId: 'user-1', displayName: 'Rk' } }],
+        },
+        view: {
+          issue: { id: '10012', key: s.issueKey, summary: s.issueState.issue.summary },
+          currentTokens: { description: 'tok-cur', summary: 'tok-sum', labels: 'tok-lbl', priority: 'tok-pri' },
+          resultTokens: { description: 'tok-res', summary: 'tok-sum', labels: 'tok-lbl', priority: 'tok-pri' },
+          flags: { stale: false, conflict: false, interleaved: false },
+          opStates: [{ index: 0, state: 'ready' }],
+          diff: [
+            firstOp.field === 'summary'
+              ? {
+                  field: 'summary',
+                  before: s.issueState.issue.summary,
+                  after: String(firstOp.value ?? ''),
+                }
+              : firstOp.field === 'labels'
+                ? {
+                    field: 'labels',
+                    before: '',
+                    after: String(firstOp.value ?? ''),
+                    added: [String(firstOp.value ?? '')],
+                    removed: [],
+                  }
+                : {
+                    field: 'description',
+                    blocks: [
+                      firstOp.op === 'insert_block_after'
+                        ? {
+                            kind: 'inserted',
+                            blockType: 'paragraph',
+                            lines: [
+                              {
+                                op: 'ins',
+                                after: String(firstOp.markdown ?? ''),
+                              },
+                            ],
+                          }
+                        : {
+                            kind: 'changed',
+                            blockType: 'paragraph',
+                            lines: [
+                              {
+                                op: 'mod',
+                                before: String(firstOp.find ?? ''),
+                                after: String(firstOp.replace ?? ''),
+                              },
+                            ],
+                          },
+                    ],
+                  },
+          ],
+          preserve: {
+            before: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+            after: { media: 0, mentions: 0, links: 0, tables: 0, unknown: 0, statuses: 0, dates: 0, emojis: 0 },
+            lost: {},
+            removedPct: 0,
+          },
+          risk: { tier: 'low', reasons: [] },
+          actions: { canMerge: true, canPartialMerge: false, canReject: true, canWithdraw: true, canRevert: false, blockers: [] },
+        },
+      };
+      return {
+        ok: true,
+        data: { changesetId: newId, summaryLine: newSummaryLine, riskTier: 'low' },
+      } as T;
+    }
+
     case 'mergeChangeset': {
       const id = String(payload.changesetId ?? '');
       if (s.staleOnNextMerge) {
@@ -506,4 +639,19 @@ export const view = {
   },
   refresh: async () => {},
   close: async () => {},
+};
+
+export const router = {
+  getUrl: async (loc: string) => new URL(`https://example.atlassian.net${loc}`),
+  navigate: async (loc: string) => {
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __redlineLastNav?: string }).__redlineLastNav = String(loc);
+    }
+  },
+  open: async (loc: string) => {
+    if (typeof window !== 'undefined') {
+      (window as unknown as { __redlineLastNav?: string }).__redlineLastNav = String(loc);
+    }
+  },
+  reload: async () => {},
 };
