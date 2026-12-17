@@ -42,6 +42,11 @@ test.describe('Panel visual states and banners', () => {
     await expect(page.getByTestId('btn-scenario-basic')).toBeVisible();
     await expect(page.getByTestId('btn-scenario-rebase')).toBeVisible();
     await expect(page.getByTestId('btn-scenario-conflict')).toBeVisible();
+
+    await page.goto('/?scenario=merged');
+    await expect(page.getByTestId('sample-scenarios')).toBeVisible();
+    await expect(page.getByTestId('btn-scenario-rebase')).toBeVisible();
+    await expect(page.getByTestId('btn-scenario-conflict')).toBeVisible();
   });
 
   test('renders stale, failed, interleaved, and normalized banners without console errors', async ({
