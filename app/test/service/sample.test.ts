@@ -154,4 +154,38 @@ describe('sample flow and scenarios (T-C05)', () => {
       expect(e).not.toBeInstanceOf(RedlineError);
     }
   });
+
+  it('sample: basic and conflict scenarios adapt after basic proposal is already merged', async () => {
+    const env = makeTestEnv();
+    const sample = await createSample(env.depsFor('user-1'), actorOf('user-1', 'Rk'), {
+      projectKey: 'SW',
+    });
+
+    const issue1 = env.jira.getStoredIssue(sample.issueKey)!;
+    const cs1 = (await env.store.get<Changeset>(keys.cs(issue1.id, sample.changesetId!)))!;
+    const v1 = await view(env.depsFor('user-1'), actorOf('user-1', 'Rk'), cs1, issue1, true);
+    await merge(env.depsFor('user-1'), actorOf('user-1', 'Rk'), {
+      changesetId: cs1.id,
+      expectedCurrentTokens: v1.currentTokens,
+      expectedResultTokens: v1.resultTokens,
+    });
+
+    // Clicking "Try a sample proposal" after a prior merge proposes a valid follow-up edit
+    const followUp = await createSample(env.depsFor('user-1'), actorOf('user-1', 'Rk'), {
+      issueKey: sample.issueKey,
+      scenario: 'basic',
+    });
+    expect(followUp.changesetId).toBeDefined();
+
+    // Clicking "Simulate conflict" after that targets the open follow-up proposal cleanly
+    await createSample(env.depsFor('user-1'), actorOf('user-1', 'Rk'), {
+      issueKey: sample.issueKey,
+      scenario: 'conflict',
+    });
+
+    const issue2 = env.jira.getStoredIssue(sample.issueKey)!;
+    const csFollow = (await env.store.get<Changeset>(keys.cs(issue2.id, followUp.changesetId!)))!;
+    const vFollow = await view(env.depsFor('user-1'), actorOf('user-1', 'Rk'), csFollow, issue2, true);
+    expect(vFollow.flags.conflict).toBe(true);
+  });
 });

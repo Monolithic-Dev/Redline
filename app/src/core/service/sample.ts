@@ -1,13 +1,45 @@
+import { blocksOf } from '../adf/blocks';
+import { leavesOf, plainOf } from '../adf/plain';
 import type { CreateSampleReq, CreateSampleRes } from '../api';
 import { RedlineError } from '../errors';
 import { keys } from '../keys';
 import type { Deps } from '../ports';
 import type { Actor, AdfDoc, Change, Changeset } from '../types';
 import { needEdit, needView } from './authorize';
-import { issueToFieldSet, tokensForFieldSet } from './lock';
+import { issueToFieldSet, listAllByPrefix, tokensForFieldSet } from './lock';
 import { merge } from './merge';
 import { propose } from './propose';
 import { view } from './view';
+
+function countExactMatches(doc: AdfDoc | null | undefined, needle: string): number {
+  let count = 0;
+  for (const b of blocksOf(doc)) {
+    for (const l of leavesOf(b.node)) {
+      const hay = plainOf(l.leaf);
+      let idx = hay.indexOf(needle);
+      while (idx !== -1) {
+        count++;
+        idx = hay.indexOf(needle, idx + 1);
+      }
+    }
+  }
+  return count;
+}
+
+function pickUniqueLeafText(
+  doc: AdfDoc | null | undefined,
+  avoidSubstrings: string[] = []
+): string | null {
+  for (const b of blocksOf(doc)) {
+    for (const l of leavesOf(b.node)) {
+      const txt = plainOf(l.leaf).trim();
+      if (txt.length < 8) continue;
+      if (avoidSubstrings.some((s) => txt.includes(s) || s.includes(txt))) continue;
+      if (countExactMatches(doc, txt) === 1) return txt;
+    }
+  }
+  return null;
+}
 
 export const SAMPLE_SUMMARY = 'Checkout fails on Safari (Redline sample)';
 export const SAMPLE_LABEL = 'redline-sample';
@@ -218,33 +250,136 @@ export async function createSample(
   }
 
   if (req.scenario === 'basic') {
+    const initialAnchor = 'Click on the clck button, checkout hangs';
+    let rationale = SAMPLE_RATIONALE;
+    let ops: Change[] = SAMPLE_BASIC_OPS;
+
+    if (countExactMatches(issue.description, initialAnchor) !== 1) {
+      const mergedAnchor = 'Click the Pay button. Checkout hangs after 5 s';
+      const introAnchor = 'Customers on Safari cannot complete checkout.';
+      let find: string | null = null;
+      let replace = '';
+
+      if (countExactMatches(issue.description, mergedAnchor) === 1) {
+        find = mergedAnchor;
+        replace = 'Click the Pay button. Checkout times out after 5 s on Safari 17.';
+        rationale = 'Clarify Safari 17 checkout timeout behavior';
+      } else if (countExactMatches(issue.description, introAnchor) === 1) {
+        find = introAnchor;
+        replace = 'Customers on Safari 17 cannot complete checkout reliably.';
+        rationale = 'Specify Safari 17 in issue summary paragraph';
+      } else {
+        const dynamicLeaf = pickUniqueLeafText(issue.description);
+        if (dynamicLeaf) {
+          find = dynamicLeaf;
+          replace = dynamicLeaf.endsWith(' [sample]')
+            ? dynamicLeaf.replace(/ \[sample\]$/, '')
+            : `${dynamicLeaf} [sample]`;
+          rationale = 'Propose follow-up text refinement on sample issue';
+        }
+      }
+
+      if (!find) {
+        throw new RedlineError(
+          'INVALID_INPUT',
+          'No unique text left on this sample issue for a follow-up proposal. Undo an earlier merge or create a fresh sample issue from Redline Home.',
+          { details: { issues: [{ path: 'issueKey', message: 'No unique text line in description' }] } }
+        );
+      }
+
+      ops = [{ field: 'description', op: 'replace_text', find, replace }];
+    }
+
     const pRes = await propose(deps, actor, 'panel', {
       issueKey: issue.key,
-      rationale: SAMPLE_RATIONALE,
-      changes: SAMPLE_BASIC_OPS,
+      rationale,
+      changes: ops,
       agent: 'Sample agent',
     });
     return {
       issueKey: issue.key,
       changesetId: pRes.changesetId,
-      note: `Proposed basic edits on ${issue.key}.`,
+      note: `Proposed sample edits on ${issue.key}.`,
     };
   }
 
-  const scenarioOp: Change =
-    req.scenario === 'rebase'
-      ? {
-          field: 'description',
-          op: 'replace_text',
-          find: 'Workaround: use Chrome until this is fixed.',
-          replace: 'Workaround: use Chrome 120 until this is fixed (QA-77).',
+  let scenarioOp: Change;
+  if (req.scenario === 'rebase') {
+    const defaultFind = 'Workaround: use Chrome until this is fixed.';
+    if (countExactMatches(issue.description, defaultFind) === 1) {
+      scenarioOp = {
+        field: 'description',
+        op: 'replace_text',
+        find: defaultFind,
+        replace: 'Workaround: use Chrome 120 until this is fixed (QA-77).',
+      };
+    } else {
+      const openCs = (await listAllByPrefix<Changeset>(deps, keys.prefix('cs', issue.id), 50))
+        .map((r) => r.value)
+        .filter((c) => c.status === 'proposed');
+      const avoid = openCs.flatMap((c) =>
+        c.ops.flatMap((o) => ('find' in o && typeof o.find === 'string' ? [o.find] : []))
+      );
+      const safeLeaf = pickUniqueLeafText(issue.description, avoid);
+      if (!safeLeaf) {
+        throw new RedlineError(
+          'INVALID_INPUT',
+          'No non-overlapping text paragraph available to simulate a colleague edit.',
+          { details: { issues: [{ path: 'scenario', message: 'No non-overlapping block available' }] } }
+        );
+      }
+      scenarioOp = {
+        field: 'description',
+        op: 'replace_text',
+        find: safeLeaf,
+        replace: `${safeLeaf} (QA note)`,
+      };
+    }
+  } else {
+    const defaultFind = 'Click on the clck button, checkout hangs';
+    if (countExactMatches(issue.description, defaultFind) === 1) {
+      scenarioOp = {
+        field: 'description',
+        op: 'replace_text',
+        find: defaultFind,
+        replace: 'Click Pay, then wait 5 s for the hang',
+      };
+    } else {
+      const openCs = (await listAllByPrefix<Changeset>(deps, keys.prefix('cs', issue.id), 50))
+        .map((r) => r.value)
+        .filter((c) => c.status === 'proposed')
+        .sort((a, b) => (a.createdAt > b.createdAt ? -1 : 1));
+      let conflictTarget: string | null = null;
+      for (const c of openCs) {
+        for (const op of c.ops) {
+          if (op.field === 'description' && op.op === 'replace_text') {
+            if (countExactMatches(issue.description, op.find) === 1) {
+              conflictTarget = op.find;
+              break;
+            }
+          }
         }
-      : {
-          field: 'description',
-          op: 'replace_text',
-          find: 'Click on the clck button, checkout hangs',
-          replace: 'Click Pay, then wait 5 s for the hang',
-        };
+        if (conflictTarget) break;
+      }
+      if (!conflictTarget) {
+        throw new RedlineError(
+          'INVALID_INPUT',
+          'Click "Try a sample proposal" first (or Undo a merged proposal) so there is an open proposal to conflict with.',
+          { details: { issues: [{ path: 'scenario', message: 'No open replace_text proposal found' }] } }
+        );
+      }
+      const colleagueReplacement =
+        conflictTarget === 'Colleague rewrote this section directly.'
+          ? 'Colleague updated this line independently.'
+          : 'Colleague rewrote this section directly.';
+      scenarioOp = {
+        field: 'description',
+        op: 'replace_text',
+        find: conflictTarget,
+        replace: colleagueReplacement,
+      };
+    }
+  }
 
   const rationale =
     req.scenario === 'rebase'
