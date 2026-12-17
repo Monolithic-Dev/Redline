@@ -17,6 +17,7 @@ import { LimitsLink } from '../components/LimitsLink';
 import { NaiveLossCard } from '../components/NaiveLossCard';
 import { PreservePill } from '../components/PreservePill';
 import { ProposalCard } from '../components/ProposalCard';
+import { ProposalComposer } from '../components/ProposalComposer';
 import { RevertDialog } from '../components/RevertDialog';
 import { RiskLozenge, RiskReasonsList } from '../components/RiskLozenge';
 import { Timeline } from '../components/Timeline';
@@ -63,6 +64,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [retryAction, setRetryAction] = useState<(() => void) | null>(null);
   const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailRootRef = useRef<HTMLElement>(null);
@@ -391,6 +393,16 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
           {issueState && <span> — {issueState.issue.key}</span>}
         </div>
         <div className="rl-actions">
+          {issueState?.permissions.canEdit && tab === 'proposals' && !selected && (
+            <Button
+              variant="primary"
+              testId="btn-open-composer"
+              disabled={loading || busyAction !== null}
+              onClick={() => setComposerOpen((v) => !v)}
+            >
+              {composerOpen ? 'Close composer' : '+ Propose edit'}
+            </Button>
+          )}
           <Button
             variant="secondary"
             testId="panel-refresh"
@@ -470,6 +482,26 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
 
       {!initialLoading && tab === 'proposals' && !selected && (
         <>
+          {composerOpen && issueState && (
+            <ProposalComposer
+              issueKey={issueKey}
+              currentSummary={issueState.issue.summary}
+              busy={busyAction !== null}
+              onStartBusy={() => setBusyAction('propose')}
+              onStopBusy={() => setBusyAction(null)}
+              onError={(err) => setError(err)}
+              onCancel={() => setComposerOpen(false)}
+              onProposed={(newId) => {
+                setComposerOpen(false);
+                setAnnouncement('Proposal created for review.');
+                void (async () => {
+                  await loadIssue();
+                  await openDetail(newId);
+                })();
+              }}
+            />
+          )}
+
           {openList.length === 0 && recentList.length === 0 && (
             <EmptyState
               isSample={isSampleIssue}
