@@ -243,6 +243,43 @@ export async function invoke<T = unknown>(
       const id = String(payload.changesetId ?? '');
       const entry = s.changesets[id];
       const resolutions = (payload.resolutions ?? {}) as Record<string, string>;
+      const hasForceRevert = Object.values(resolutions).some((v) => v === 'force-revert');
+      const expRes = (payload.expectedResultTokens ?? {}) as Record<string, string | undefined>;
+      if (
+        entry &&
+        !hasForceRevert &&
+        entry.view.revertPreview?.resultTokens &&
+        expRes.description !== undefined &&
+        expRes.description !== entry.view.revertPreview.resultTokens.description
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: 'STALE_VIEW',
+            message: 'Stale revert result tokens',
+            retryable: true,
+            details: {
+              field: 'description',
+              expected: expRes.description,
+              actual: entry.view.revertPreview.resultTokens.description,
+            },
+          },
+        } as T;
+      }
+      if (
+        Object.keys(resolutions).some(
+          (k) => !/^description:\d+$/.test(k) && k !== 'summary' && k !== 'priority'
+        )
+      ) {
+        return {
+          ok: false,
+          error: {
+            code: 'INVALID_INPUT',
+            message: 'Resolution key must use field-qualified format like description:0',
+            retryable: false,
+          },
+        } as T;
+      }
       const skipped = Object.entries(resolutions)
         .filter(([, v]) => v === 'keep-current')
         .map(([k]) => Number(k.split(':')[1] ?? 0));

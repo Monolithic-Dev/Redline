@@ -25,7 +25,7 @@ export function RevertDialog({
     const initial: Record<string, RevertResolutionChoice> = {};
     for (const p of preview.patchStates) {
       if (p.state === 'conflict') {
-        initial[String(p.index)] = 'keep-current';
+        initial[`description:${p.index}`] = 'keep-current';
       }
     }
     return initial;
@@ -84,7 +84,8 @@ export function RevertDialog({
             }
             if (p.state !== 'conflict') return null;
 
-            const choice = resolutions[String(p.index)] ?? 'keep-current';
+            const resKey = `description:${p.index}`;
+            const choice = resolutions[resKey] ?? 'keep-current';
             return (
               <div key={p.index} className="rl-conflict-item">
                 <div className="rl-actions">
@@ -101,7 +102,7 @@ export function RevertDialog({
                     onChange={(e) =>
                       setResolutions((prev) => ({
                         ...prev,
-                        [String(p.index)]: e.target.value as RevertResolutionChoice,
+                        [resKey]: e.target.value as RevertResolutionChoice,
                       }))
                     }
                   >

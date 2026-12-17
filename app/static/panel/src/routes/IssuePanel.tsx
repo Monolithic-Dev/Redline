@@ -317,10 +317,14 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
       if (!selected) return;
       setBusyAction('revert');
       setError(null);
+      const hasForceRevert = Object.values(resolutions).some((v) => v === 'force-revert');
+      const expectedResultTokens = hasForceRevert
+        ? {}
+        : (selected.view.revertPreview?.resultTokens ?? {});
       const res = await panelApi.revertChangeset({
         changesetId: selected.changeset.id,
         expectedCurrentTokens: selected.view.currentTokens,
-        expectedResultTokens: selected.view.resultTokens,
+        expectedResultTokens,
         resolutions,
       });
       setBusyAction(null);
