@@ -187,4 +187,31 @@ describe('ForgeJira adapter and deps logger (T-B06)', () => {
     expect(lines[0]).not.toContain('SECRET_ISSUE_TEXT');
     expect(lines[0]).not.toContain('SECRET_PROPOSED_TEXT');
   });
+
+  it('forge-jira: getPermissions passes issueId for numeric IDs and issueKey for issue keys', async () => {
+    const requestedUrls: string[] = [];
+    const mockApi: ForgeApiLike = {
+      asUser: () => ({
+        requestJira: async (url) => {
+          requestedUrls.push(String((url as { value?: string }).value ?? url));
+          return fakeResponse(200, {
+            permissions: {
+              BROWSE_PROJECTS: { havePermission: true },
+              EDIT_ISSUES: { havePermission: true },
+            },
+          });
+        },
+      }),
+      asApp: () => ({
+        requestJira: async () => fakeResponse(404, {}),
+      }),
+    };
+
+    const jira = new ForgeJira({ apiClient: mockApi, sleepMs: async () => {} });
+    await expect(jira.asUser().getPermissions('10000')).resolves.toEqual({ browse: true, edit: true });
+    await expect(jira.asUser().getPermissions('KAN-1')).resolves.toEqual({ browse: true, edit: true });
+
+    expect(requestedUrls[0]).toContain('/rest/api/3/mypermissions?issueId=10000');
+    expect(requestedUrls[1]).toContain('/rest/api/3/mypermissions?issueKey=KAN-1');
+  });
 });

@@ -309,7 +309,9 @@ export class ForgeJira implements JiraPort {
 
       getPermissions: async (key: string): Promise<{ browse: boolean; edit: boolean }> => {
         const res = await requestGetWithRetry(
-          route`/rest/api/3/mypermissions?issueKey=${key}&permissions=BROWSE_PROJECTS,EDIT_ISSUES`
+          /^\d+$/.test(key)
+            ? route`/rest/api/3/mypermissions?issueId=${key}&permissions=BROWSE_PROJECTS,EDIT_ISSUES`
+            : route`/rest/api/3/mypermissions?issueKey=${key}&permissions=BROWSE_PROJECTS,EDIT_ISSUES`
         );
         if (res.status === 404 || res.status === 403 || !res.ok) {
           return { browse: false, edit: false };

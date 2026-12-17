@@ -442,9 +442,10 @@ export class RestJira implements JiraPort {
       },
 
       getPermissions: async (key: string): Promise<{ browse: boolean; edit: boolean }> => {
+        const param = /^\d+$/.test(key) ? 'issueId' : 'issueKey';
         const res = await this.requestWithRetry(
           'getPermissions',
-          `/rest/api/3/mypermissions?issueKey=${encodeURIComponent(key)}&permissions=BROWSE_PROJECTS,EDIT_ISSUES`
+          `/rest/api/3/mypermissions?${param}=${encodeURIComponent(key)}&permissions=BROWSE_PROJECTS,EDIT_ISSUES`
         );
         if (res.status === 404 || res.status === 403 || !res.ok) {
           return { browse: false, edit: false };
