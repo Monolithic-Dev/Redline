@@ -1,5 +1,5 @@
-import type { AdfDoc, AdfNode } from '../types.js';
-import { canonicalJson, normalizeNode, sha256hex } from './canonical.js';
+import type { AdfDoc, AdfNode } from '../types';
+import { canonicalJson, normalizeNode, sha256hex } from './canonical';
 
 export interface BlockInfo {
   index: number;

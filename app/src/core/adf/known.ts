@@ -1,4 +1,4 @@
-import type { AdfNode } from '../types.js';
+import type { AdfNode } from '../types';
 
 export const KNOWN_NODES = new Set<string>([
   // Top-level or nested blocks

@@ -1,10 +1,10 @@
 import Resolver from '@forge/resolver';
-import { makeAdminResolvers } from './admin.js';
-import { makeChangesetResolvers } from './changesets.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { makeHomeResolvers } from './home.js';
-import { makeIssueResolvers } from './issue.js';
-import { makeSafetyResolvers } from './safety.js';
+import { makeAdminResolvers } from './admin';
+import { makeChangesetResolvers } from './changesets';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { makeHomeResolvers } from './home';
+import { makeIssueResolvers } from './issue';
+import { makeSafetyResolvers } from './safety';
 
 export const ALL_22_RESOLVERS = [
   'getHomeState',

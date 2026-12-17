@@ -1,7 +1,7 @@
-import type { AdfDoc, AdfMark, AdfNode, FieldSet } from '../types.js';
-import { canonicalJson } from './canonical.js';
-import { isLeaf, runsOf } from './plain.js';
-import type { Resolved } from './resolve.js';
+import type { AdfDoc, AdfMark, AdfNode, FieldSet } from '../types';
+import { canonicalJson } from './canonical';
+import { isLeaf, runsOf } from './plain';
+import type { Resolved } from './resolve';
 
 function cloneLeaf(node: AdfNode): AdfNode {
   return JSON.parse(JSON.stringify(node));

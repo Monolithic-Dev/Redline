@@ -1,7 +1,7 @@
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { FIELD_MAX_BYTES, MAX_VERSIONS_PER_ISSUE } from '../limits.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { FIELD_MAX_BYTES, MAX_VERSIONS_PER_ISSUE } from '../limits';
+import type { Deps, IssueSnapshot } from '../ports';
 import type {
   Actor,
   AdfDoc,
@@ -11,9 +11,9 @@ import type {
   SnapshotRecord,
   Tokens,
   VersionRecord,
-} from '../types.js';
-import { SCHEMA } from '../version.js';
-import { issueToFieldSet, listAllByPrefix, tokensForFieldSet } from '../service/lock.js';
+} from '../types';
+import { SCHEMA } from '../version';
+import { issueToFieldSet, listAllByPrefix, tokensForFieldSet } from '../service/lock';
 
 export const FIELD_ORDER: readonly FieldName[] = ['description', 'summary', 'labels', 'priority'];
 const MAX_TRANSACT_OPS = 25;

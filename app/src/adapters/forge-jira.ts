@@ -1,13 +1,13 @@
 import api, { route, type APIResponse, type RequestInit, type Route } from '@forge/api';
-import { RedlineError } from '../core/errors.js';
+import { RedlineError } from '../core/errors';
 import type {
   ChangelogEntry,
   FieldWrite,
   IssueSnapshot,
   JiraClient,
   JiraPort,
-} from '../core/ports.js';
-import type { AdfDoc, FieldName } from '../core/types.js';
+} from '../core/ports';
+import type { AdfDoc, FieldName } from '../core/types';
 
 type RequestJiraFn = (url: Route, init?: RequestInit) => Promise<APIResponse>;
 

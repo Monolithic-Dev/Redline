@@ -1,9 +1,9 @@
-import { RedlineError } from '../errors.js';
-import { MAX_FIND_CHARS, MAX_MARKDOWN_CHARS, MAX_REPLACE_CHARS } from '../limits.js';
-import type { AdfDoc, AdfNode, Change, FieldSet } from '../types.js';
-import { blocksOf, fp8, parseBlockRef } from './blocks.js';
-import { markdownToAdf } from './markdown.js';
-import { leavesOf, plainOf, runsOf } from './plain.js';
+import { RedlineError } from '../errors';
+import { MAX_FIND_CHARS, MAX_MARKDOWN_CHARS, MAX_REPLACE_CHARS } from '../limits';
+import type { AdfDoc, AdfNode, Change, FieldSet } from '../types';
+import { blocksOf, fp8, parseBlockRef } from './blocks';
+import { markdownToAdf } from './markdown';
+import { leavesOf, plainOf, runsOf } from './plain';
 
 export type Resolved =
   | { kind: 'text'; top: number; leafPath: number[]; start: number; end: number; replace: string }

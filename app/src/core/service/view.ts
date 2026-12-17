@@ -1,11 +1,11 @@
-import { diffFields } from '../adf/diff.js';
-import { naiveLoss } from '../adf/naive.js';
-import { planRevert } from '../adf/patches.js';
-import { displayLines } from '../adf/plain.js';
-import { preserveReport } from '../adf/preserve.js';
-import { assessRisk } from '../adf/risk.js';
-import type { ChangesetSummary, ChangesetView } from '../api.js';
-import type { Deps, IssueSnapshot } from '../ports.js';
+import { diffFields } from '../adf/diff';
+import { naiveLoss } from '../adf/naive';
+import { planRevert } from '../adf/patches';
+import { displayLines } from '../adf/plain';
+import { preserveReport } from '../adf/preserve';
+import { assessRisk } from '../adf/risk';
+import type { ChangesetSummary, ChangesetView } from '../api';
+import type { Deps, IssueSnapshot } from '../ports';
 import type {
   Actor,
   AdfNode,
@@ -15,11 +15,11 @@ import type {
   FieldName,
   OpState,
   Patches,
-} from '../types.js';
-import { readProjectConfig } from './authorize.js';
-import { issueToFieldSet, tokensForFieldSet } from './lock.js';
-import { planMerge } from './plan.js';
-import { summarize } from './summary.js';
+} from '../types';
+import { readProjectConfig } from './authorize';
+import { issueToFieldSet, tokensForFieldSet } from './lock';
+import { planMerge } from './plan';
+import { summarize } from './summary';
 
 function touchedFieldsOf(cs: Changeset): FieldName[] {
   const s = new Set<FieldName>(Object.keys(cs.baseTokens) as FieldName[]);

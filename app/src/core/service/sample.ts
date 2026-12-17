@@ -1,13 +1,13 @@
-import type { CreateSampleReq, CreateSampleRes } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import type { Deps } from '../ports.js';
-import type { Actor, AdfDoc, Change, Changeset } from '../types.js';
-import { needEdit, needView } from './authorize.js';
-import { issueToFieldSet, tokensForFieldSet } from './lock.js';
-import { merge } from './merge.js';
-import { propose } from './propose.js';
-import { view } from './view.js';
+import type { CreateSampleReq, CreateSampleRes } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import type { Deps } from '../ports';
+import type { Actor, AdfDoc, Change, Changeset } from '../types';
+import { needEdit, needView } from './authorize';
+import { issueToFieldSet, tokensForFieldSet } from './lock';
+import { merge } from './merge';
+import { propose } from './propose';
+import { view } from './view';
 
 export const SAMPLE_SUMMARY = 'Checkout fails on Safari (Redline sample)';
 export const SAMPLE_LABEL = 'redline-sample';

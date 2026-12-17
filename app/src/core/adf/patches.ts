@@ -1,9 +1,9 @@
 import { diffArrays } from 'diff';
 import { diff3Merge } from 'node-diff3';
-import type { BlockPatch, FieldSet, Patches } from '../types.js';
-import { blocksOf, fp8 } from './blocks.js';
-import { canonicalJson } from './canonical.js';
-import { plainOf } from './plain.js';
+import type { BlockPatch, FieldSet, Patches } from '../types';
+import { blocksOf, fp8 } from './blocks';
+import { canonicalJson } from './canonical';
+import { plainOf } from './plain';
 
 export function threeWayWords(base: string, ours: string, theirs: string): string | null {
   const baseWords = base.split(/(\s+)/).filter(Boolean);

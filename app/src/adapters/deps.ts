@@ -1,9 +1,9 @@
-import { FEATURES } from '../core/features.js';
-import type { Deps, Logger } from '../core/ports.js';
-import { ForgeJira } from './forge-jira.js';
-import { ForgeKvsStore } from './forge-kvs.js';
-import { SystemClock } from './system-clock.js';
-import { UlidIdGen } from './ulid-ids.js';
+import { FEATURES } from '../core/features';
+import type { Deps, Logger } from '../core/ports';
+import { ForgeJira } from './forge-jira';
+import { ForgeKvsStore } from './forge-kvs';
+import { SystemClock } from './system-clock';
+import { UlidIdGen } from './ulid-ids';
 
 export function makeStructuredLogger(
   op: string,

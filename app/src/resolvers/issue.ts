@@ -1,18 +1,18 @@
 import { z } from 'zod';
-import type { GetIssueStateReq, IssueState } from '../core/api.js';
-import { keys } from '../core/keys.js';
-import { needView, readProjectConfig } from '../core/service/authorize.js';
+import type { GetIssueStateReq, IssueState } from '../core/api';
+import { keys } from '../core/keys';
+import { needView, readProjectConfig } from '../core/service/authorize';
 import {
   issueToFieldSet,
   listAllByPrefix,
   reconcile,
   tokensForFieldSet,
-} from '../core/service/lock.js';
-import { viewList } from '../core/service/view.js';
-import type { Changeset, DamageFlag, ProtRecord, VersionRecord } from '../core/types.js';
-import { SCHEMA } from '../core/version.js';
-import type { DepsFactory, GuardedHandler } from './guard.js';
-import { guard } from './guard.js';
+} from '../core/service/lock';
+import { viewList } from '../core/service/view';
+import type { Changeset, DamageFlag, ProtRecord, VersionRecord } from '../core/types';
+import { SCHEMA } from '../core/version';
+import type { DepsFactory, GuardedHandler } from './guard';
+import { guard } from './guard';
 
 export const getIssueStateSchema = z
   .object({

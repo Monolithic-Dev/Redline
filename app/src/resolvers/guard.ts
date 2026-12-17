@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import { makeDeps } from '../adapters/deps.js';
-import type { ApiResult } from '../core/api.js';
-import { RedlineError, toApiError } from '../core/errors.js';
-import type { Deps } from '../core/ports.js';
-import type { Actor } from '../core/types.js';
+import { makeDeps } from '../adapters/deps';
+import type { ApiResult } from '../core/api';
+import { RedlineError, toApiError } from '../core/errors';
+import type { Deps } from '../core/ports';
+import type { Actor } from '../core/types';
 
 export interface GuardContext {
   accountId?: string;

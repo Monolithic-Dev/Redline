@@ -1,7 +1,7 @@
-import { READ_TEXT_BUDGET_CHARS } from '../limits.js';
-import type { AdfDoc } from '../types.js';
-import { blocksOf } from './blocks.js';
-import { leavesOf, plainOf } from './plain.js';
+import { READ_TEXT_BUDGET_CHARS } from '../limits';
+import type { AdfDoc } from '../types';
+import { blocksOf } from './blocks';
+import { leavesOf, plainOf } from './plain';
 
 export interface ReadViewBlock {
   ref: string;

@@ -1,6 +1,6 @@
 import { kvs, WhereConditions, type ListResult, type Result } from '@forge/kvs';
-import { KVS_PAGE } from '../core/limits.js';
-import type { Store } from '../core/ports.js';
+import { KVS_PAGE } from '../core/limits';
+import type { Store } from '../core/ports';
 
 function isAlreadyExistsError(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false;

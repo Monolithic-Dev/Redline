@@ -1,5 +1,5 @@
-import { preserveReport } from '../adf/preserve.js';
-import type { AdfDoc, Counts, FieldName } from '../types.js';
+import { preserveReport } from '../adf/preserve';
+import type { AdfDoc, Counts, FieldName } from '../types';
 
 export interface DamageResult {
   fields: FieldName[];

@@ -1,12 +1,12 @@
-import type { RejectReq, StatusRes, WithdrawReq } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import { MAX_COMMENT_CHARS } from '../limits.js';
-import type { Deps } from '../ports.js';
-import type { Actor, Changeset } from '../types.js';
-import { needEdit, needView, parseChangesetId, recordMetric, stripControlChars } from './authorize.js';
-import { acquireLock, releaseLock } from './lock.js';
-import { summarize } from './summary.js';
+import type { RejectReq, StatusRes, WithdrawReq } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import { MAX_COMMENT_CHARS } from '../limits';
+import type { Deps } from '../ports';
+import type { Actor, Changeset } from '../types';
+import { needEdit, needView, parseChangesetId, recordMetric, stripControlChars } from './authorize';
+import { acquireLock, releaseLock } from './lock';
+import { summarize } from './summary';
 
 export async function reject(
   deps: Deps,

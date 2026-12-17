@@ -2,8 +2,8 @@ import {
   HIGH_REMOVED_PCT,
   MEDIUM_BLOCKS_TOUCHED,
   MEDIUM_REMOVED_PCT,
-} from '../limits.js';
-import type { Change, PreserveReport, RiskReasonCode, RiskTier } from '../types.js';
+} from '../limits';
+import type { Change, PreserveReport, RiskReasonCode, RiskTier } from '../types';
 
 export interface RiskInput {
   preserve: PreserveReport;

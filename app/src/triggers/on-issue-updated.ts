@@ -1,6 +1,6 @@
-import { makeDeps } from '../adapters/deps.js';
-import type { Deps } from '../core/ports.js';
-import { handleIssueUpdated } from '../core/safety/events.js';
+import { makeDeps } from '../adapters/deps';
+import type { Deps } from '../core/ports';
+import { handleIssueUpdated } from '../core/safety/events';
 
 export type DepsFactory = (opName: string, ctx: Record<string, unknown>) => Deps;
 

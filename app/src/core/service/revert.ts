@@ -1,11 +1,11 @@
-import { tokenOf } from '../adf/canonical.js';
-import { verifyWrite } from '../adf/merge.js';
-import { planRevert } from '../adf/patches.js';
-import type { RevertReq, RevertRes } from '../api.js';
-import { RedlineError } from '../errors.js';
-import { keys } from '../keys.js';
-import type { Deps, FieldWrite } from '../ports.js';
-import { recordVersion, type StoreTxOp } from '../safety/versions.js';
+import { tokenOf } from '../adf/canonical';
+import { verifyWrite } from '../adf/merge';
+import { planRevert } from '../adf/patches';
+import type { RevertReq, RevertRes } from '../api';
+import { RedlineError } from '../errors';
+import { keys } from '../keys';
+import type { Deps, FieldWrite } from '../ports';
+import { recordVersion, type StoreTxOp } from '../safety/versions';
 import type {
   Actor,
   Changeset,
@@ -14,8 +14,8 @@ import type {
   LastWrite,
   ProtRecord,
   Tokens,
-} from '../types.js';
-import { parseChangesetId, recordMetric } from './authorize.js';
+} from '../types';
+import { parseChangesetId, recordMetric } from './authorize';
 import {
   acquireLock,
   clearIntent,
@@ -23,8 +23,8 @@ import {
   releaseLock,
   tokensForFieldSet,
   writeIntent,
-} from './lock.js';
-import { summarize } from './summary.js';
+} from './lock';
+import { summarize } from './summary';
 
 function buildRevertWrite(
   cur: FieldSet,
