@@ -223,7 +223,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
       }
       setAnnouncement(res.data.note);
       await loadIssue();
-      if (res.data.changesetId) {
+      if (scenario === 'basic' && res.data.changesetId) {
         await openDetail(res.data.changesetId);
       }
     },
@@ -516,6 +516,40 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
                   onOpen={(id) => void openDetail(id)}
                 />
               ))}
+            </section>
+          )}
+
+          {isSampleIssue && (openList.length > 0 || recentList.length > 0) && (
+            <section className="rl-card" data-testid="sample-scenarios" aria-label="Sample scenarios">
+              <strong>Sample scenarios</strong>
+              <p>Try another proposal or simulate a colleague edit before merging.</p>
+              <div className="rl-actions">
+                <Button
+                  variant="primary"
+                  testId="btn-scenario-basic"
+                  disabled={busyAction === 'sample'}
+                  onClick={() => void handleSampleScenario('basic')}
+                >
+                  Try a sample proposal
+                </Button>
+                <Button
+                  variant="secondary"
+                  testId="btn-scenario-rebase"
+                  disabled={busyAction === 'sample'}
+                  onClick={() => void handleSampleScenario('rebase')}
+                >
+                  Simulate colleague edit
+                </Button>
+                <Button
+                  variant="secondary"
+                  testId="btn-scenario-conflict"
+                  disabled={busyAction === 'sample'}
+                  onClick={() => void handleSampleScenario('conflict')}
+                >
+                  Simulate conflict
+                </Button>
+              </div>
+              {busyAction === 'sample' && <Spinner label="Creating scenario…" />}
             </section>
           )}
         </>
