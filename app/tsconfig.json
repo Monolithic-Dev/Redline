@@ -10,8 +10,7 @@
     "resolveJsonModule": true,
     "jsx": "react-jsx",
     "lib": ["ES2022", "DOM"],
-    "types": ["node"],
-    "noEmit": true
+    "types": ["node"]
   },
   "include": ["src", "static", "test", "bench"]
 }

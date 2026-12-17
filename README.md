@@ -86,7 +86,7 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/adf-engine.md](docs
 | **Observability** | Structured JSON logs with zero issue text, in-app Settings -> Diagnostics probes, Forge Console alert targets documented in [docs/runbook.md](docs/runbook.md) |
 | **Release & CI** | Automated `typecheck`, `lint`, `--coverage` thresholds (`85/85/75`), zero unsafe DOM sinks check, manifest scope-freeze check, `npm audit --omit=dev --audit-level=high`, Playwright + axe in [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | **Accessibility** | Keyboard-only review path (`j`/`k`/`n`/`m`/`u`/`?` + Tab), dark and light themes, `0` axe violations across UI suites |
-| **Egress posture** | Zero `permissions.external` egress; structured for Forge CLI/Console Runs on Atlassian verification on production deploy |
+| **Runs on Atlassian** | Zero `permissions.external` egress; `forge deploy -e development` confirmed: `"eligible for the Runs on Atlassian program"` |
 
 ## Evidence
 
