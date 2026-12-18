@@ -134,3 +134,9 @@ This file records architecture decisions, deviations from specs, cut order choic
 - Date: Fri 18 Dec 2026
 - Additive Optional Response Fields (`docs/data-model.md`):
   - `IssueState.blocks?: ReadBlock[]` and `IssueState.docCounts?: Counts` — live AST block inventory (`readViewOf` + `countNodes`) computed from the already-fetched Jira issue after `needView` authorization, enabling click-to-target AST block anchors inside `ProposalComposer` and live structure display on any Jira issue without extra resolvers or scopes.
+- UI & Benchmark Enhancements (`feature/win-upgrades-v3`):
+  - `DiffView.tsx`: added **Inline** / **Side-by-side** diff mode switcher (`btn-diff-inline`, `btn-diff-split`).
+  - `ProposalComposer.tsx` & `IssuePanel.tsx`: added live `AST context` bar (`ast-context-bar`), clickable AST block chips (`block-chip-<ref>`), `delete_block` composer mode, and collapsible `Verification & token proof` hash disclosure (`token-proof-disclosure`).
+  - `AgentScorecard.tsx` & `Home.tsx`: added reviewed-merge confidence line (`scorecard-confidence`), live registered Forge App ID MCP endpoint (`https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2`), and one-click `Copy Rovo prompt` (`btn-copy-rovo`).
+  - `app/bench/rest-jira.ts`: added `../.env` fallback in `loadBenchEnv` when `app/.env` is absent and no explicit `dotenvPath` argument is passed (verified isolated by `app/test/service/bench-env.test.ts`).
+- Verification after `1.3.0` changes: `55` Vitest files / `368` passing tests (`89.2%` lines, `93.95%` functions, `75.7%` branches, `87.34%` statements on `src/core/**`), `npm run build` clean, `39` Chromium Playwright + `@axe-core/playwright` checks passing with `0` accessibility violations (`test/ui/win-features.spec.ts` expanded to `10` specs), `git diff development -- app/manifest.yml` empty.

@@ -13,7 +13,7 @@ Agents can now edit Jira issues, but Jira has no preview, no conflict check and 
 ## What it does
 
 1. **Propose.** Anchored edits to a description, summary, labels or priority. Jira is not touched.
-2. **Review.** A redline diff, a risk tier with reasons, and what is preserved.
+2. **Review.** Interactive **Inline** or **Side-by-side** redline diff, structural risk tier with reasons, what plain text would have lost, verification token proof, and preserved nodes.
 3. **Merge as you.** Only if nothing changed underneath; a changed paragraph elsewhere is re-applied on top; a changed sentence is flagged and the rest merges.
 4. **Undo.** One click; later edits that do not overlap are kept.
 5. **Safety net.** For protected issues, versions are kept, large losses from edits that bypass Redline are flagged, and one click restores.
@@ -96,8 +96,8 @@ Tested offline across deterministic unit, property, fuzz, and UI suites (`app/`)
 - **3,000+** property runs (`P2`: 1,000 valid-ADF checks, `P4`: 1,000 merge/revert round-trips, `P5`: 1,000 concurrent non-overlapping revert survival checks, plus `P1`/`P3`/`P6`/`P9`)
 - **520** injected interleaving schedules (`0` silent overwrites, `42` flagged after write)
 - **14** idempotency scenarios and **40** safety-net damage-detection pairs (`40` passed)
-- **54** Vitest files (`364` passing tests, `89.94%` lines / `96.18%` functions / `76.53%` branches on `src/core/**`) and **34** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
-- **Offline benchmark corpus (`T-E06`):** across all **30** seeded golden specs on `FakeJira`, `0` of `30` Redline edits lost non-target rich-text nodes while our own naive Markdown round-trip control lost nodes on structured documents. Live Jira Cloud site runs (`bench:seed`, `bench:control`, `bench:redline -- --interleave 30`, `bench:report`) await site credentials in `app/.env`.
+- **55** Vitest files (`368` passing tests, `89.2%` lines / `93.95%` functions / `75.7%` branches on `src/core/**`) and **39** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
+- **Offline benchmark corpus (`T-E06`):** across all **30** seeded golden specs on `FakeJira`, `0` of `30` Redline edits lost non-target rich-text nodes while our own naive Markdown round-trip control lost nodes on structured documents. Live Jira Cloud site runs (`bench:seed`, `bench:control`, `bench:redline -- --interleave 30`, `bench:report`) read site credentials from `.env` or `app/.env`.
 
 Run `npm test` in `app/`.
 
@@ -148,12 +148,12 @@ Five tools: `read_issue_for_edit`, `propose_changes`, `get_changeset`, `list_cha
 
 To connect an outside MCP client (see [docs/agent-surface.md](docs/agent-surface.md)):
 1. Install Redline on a Jira site where Rovo is active and ask a site/org admin to enable external access under **Connected apps**.
-2. Point the client to `https://mcp.atlassian.com/forge/<appId>` (for Claude Code: `claude mcp add --transport http redline https://mcp.atlassian.com/forge/<appId>`).
+2. Point the client to `https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2` (for Claude Code: `claude mcp add --transport http redline https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2`).
 3. Copy [app/skills/redline/SKILL.md](app/skills/redline/SKILL.md) into the client's skills folder.
 
 ## What's next (planned roadmap)
 
-None of the items below are implemented in `1.1.0`; they outline planned post-Codegeist work:
+None of the items below are implemented in `1.3.0`; they outline planned post-Codegeist work:
 
 - **Two-person rule for High-risk proposals:** require an independent second reviewer when structural risk is `High` (requires extending project settings in [docs/data-model.md](docs/data-model.md)).
 - **Run-level undo (`T-S02`):** group proposals by agent run so teams can revert an entire multi-issue batch together.
