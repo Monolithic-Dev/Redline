@@ -331,8 +331,27 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
 
   return (
     <main className="rl-shell" data-testid="settings-root">
-      <header>
-        <h1>Redline Settings — {projectKey}</h1>
+      <header className="rl-settings-hero">
+        <div className="rl-settings-hero__glow" aria-hidden="true" />
+        <div className="rl-settings-hero__copy">
+          <span className="rl-eyebrow">
+            <span className="rl-eyebrow__dot" />
+            Project governance
+          </span>
+          <h1>Redline Settings</h1>
+          <p>Shape how {projectKey} reviews, protects, and learns from every change.</p>
+          <div className="rl-settings-hero__proof" aria-label="Settings safeguards">
+            <span>Admin controlled</span>
+            <span>Audit ready</span>
+            <span>Safety first</span>
+          </div>
+        </div>
+        <div className="rl-settings-hero__aside">
+          <div className="rl-settings-hero__orb" aria-hidden="true">
+            <span>{projectKey.slice(0, 2)}</span>
+          </div>
+          <LimitsLink />
+        </div>
       </header>
 
       {!loading && !isAdmin && (
@@ -623,9 +642,6 @@ export function SettingsPage({ projectKey }: { projectKey: string }) {
         )}
       </section>
 
-      <footer>
-        <LimitsLink />
-      </footer>
     </main>
   );
 }
