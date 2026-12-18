@@ -982,6 +982,27 @@ input {
 [data-color-mode='dark'] .rl-lozenge--warning { color: #f5cd47 !important; }
 [data-color-mode='dark'] .rl-lozenge--success { color: #baf3db !important; }
 
+/* Jira can mutate design tokens after mount; keep contrast-critical semantics stable. */
+html[data-color-mode='light'] {
+  --ds-text: #172b4d !important;
+  --ds-text-subtle: #344054 !important;
+  --ds-link: #0757b8 !important;
+  --ds-text-information: #064e9b !important;
+  --ds-text-warning: #694b00 !important;
+  --ds-text-success: #0f5b3a !important;
+  --ds-text-danger: #ae2e24 !important;
+}
+
+html[data-color-mode='dark'] {
+  --ds-text: #dee4ea !important;
+  --ds-text-subtle: #c5d5ea !important;
+  --ds-link: #a9c7ff !important;
+  --ds-text-information: #b8d6ff !important;
+  --ds-text-warning: #f5cd47 !important;
+  --ds-text-success: #baf3db !important;
+  --ds-text-danger: #fd9891 !important;
+}
+
 [data-color-mode='light'] .rl-tour-step--done {
   color: #0f5b3a !important;
 }
