@@ -10,6 +10,8 @@ import { RiskLozenge } from '../components/RiskLozenge';
 import { Button, LimitsLink, Lozenge, Spinner } from '../components/ui';
 import { EMPTY_STATES, STATUS_APPEARANCE, STATUS_LABELS } from '../strings';
 
+const FORGE_APP_ID = '93f38277-cb71-47e2-9650-942ea78f5dc2';
+
 export function Home() {
   const [home, setHome] = useState<HomeState | null>(null);
   const [projectKey, setProjectKey] = useState<string>('');
@@ -21,6 +23,7 @@ export function Home() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [agentFilter, setAgentFilter] = useState<string>('all');
   const [mcpCopied, setMcpCopied] = useState(false);
+  const [rovoCopied, setRovoCopied] = useState(false);
 
   const openIssueInJira = useCallback(async (issueKey: string) => {
     try {
@@ -345,16 +348,36 @@ export function Home() {
             <ul>
               <li>
                 <strong>Rovo:</strong> Ask Redline Assistant directly inside Jira.
+                {' '}
+                <Button
+                  variant="link"
+                  testId="btn-copy-rovo"
+                  onClick={() => {
+                    const issueTarget = home.open[0]?.issueKey ?? home.sampleIssues[0]?.key ?? 'KAN-1';
+                    const prompt = `Ask Redline Assistant to read ${issueTarget} and propose fixing any formatting or wording typos without altering tables, mentions, or images.`;
+                    try {
+                      void navigator.clipboard?.writeText(prompt);
+                    } catch {
+                      // Clipboard may be unavailable in restricted contexts
+                    }
+                    setRovoCopied(true);
+                  }}
+                >
+                  {rovoCopied ? 'Copied Rovo prompt' : 'Copy Rovo prompt'}
+                </Button>
               </li>
               <li>
                 <strong>MCP endpoint:</strong>{' '}
-                <code>/gateway/api/forge/mcp/{home.app.contract}</code>
+                <code data-testid="mcp-endpoint-url">https://mcp.atlassian.com/forge/{FORGE_APP_ID}</code>{' '}
+                <span className="rl-field-help">
+                  (gateway: <code>/gateway/api/forge/mcp/{FORGE_APP_ID}</code>)
+                </span>
                 {' '}
                 <Button
                   variant="link"
                   testId="btn-copy-mcp"
                   onClick={() => {
-                    const cmd = `claude mcp add --transport http redline /gateway/api/forge/mcp/${home.app.contract}`;
+                    const cmd = `claude mcp add --transport http redline https://mcp.atlassian.com/forge/${FORGE_APP_ID}`;
                     try {
                       void navigator.clipboard?.writeText(cmd);
                     } catch {

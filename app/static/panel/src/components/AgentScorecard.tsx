@@ -101,6 +101,8 @@ export function computeAgentScorecard(records: ChangesetSummary[]): AgentScoreRo
 export function AgentScorecard({ records }: { records: ChangesetSummary[] }) {
   const rows = computeAgentScorecard(records);
   const trusted = rows.filter((r) => r.earnedTrust);
+  const totalMerged = rows.reduce((sum, r) => sum + r.merged, 0);
+  const totalReverted = rows.reduce((sum, r) => sum + r.reverted, 0);
 
   if (rows.length === 0) {
     return null;
@@ -112,6 +114,11 @@ export function AgentScorecard({ records }: { records: ChangesetSummary[] }) {
         <h2>Agent scorecard</h2>
         <span className="rl-field-help">Based on last {Math.min(100, records.length)} of 100 max proposals</span>
       </div>
+      <p className="rl-field-help" data-testid="scorecard-confidence">
+        {totalMerged} reviewed {totalMerged === 1 ? 'merge' : 'merges'} across {rows.length}{' '}
+        {rows.length === 1 ? 'agent' : 'agents'} ({totalReverted} undone) — every merge runs as the reviewing user
+        after lock and base-token verification.
+      </p>
 
       <table className="rl-table">
         <thead>

@@ -197,4 +197,86 @@ test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboa
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(accessibility.violations).toEqual([]);
   });
+
+  test('ui proposal detail v1.3: displays AST context bar, toggles side-by-side diff, expands verification token proof, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=waiting');
+    await page.getByTestId('proposal-open').first().click();
+
+    await expect(page.getByTestId('ast-context-bar')).toBeVisible();
+    await expect(page.getByTestId('ast-context-bar')).toContainText('blocks');
+    await expect(page.getByTestId('ast-context-bar')).toContainText('table');
+
+    await page.getByTestId('btn-diff-split').click();
+    await expect(page.locator('.rl-diff-split').first()).toBeVisible();
+    await expect(page.locator('.rl-diff-split').first()).toContainText('Before');
+    await expect(page.locator('.rl-diff-split').first()).toContainText('After (Proposed)');
+
+    const splitAxe = await new AxeBuilder({ page }).analyze();
+    expect(splitAxe.violations).toEqual([]);
+
+    await page.getByTestId('btn-diff-inline').click();
+    await expect(page.locator('.rl-diff-split')).toHaveCount(0);
+
+    const proof = page.getByTestId('token-proof-disclosure');
+    await proof.locator('summary').click();
+    await expect(proof.locator('.rl-token-code').first()).toBeVisible();
+    await expect(proof.locator('.rl-token-code').first()).toContainText('→');
+
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
+
+  test('ui composer v1.3: populates target block from clickable AST block chips, supports delete_block mode, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=waiting');
+    await page.getByTestId('btn-open-composer').click();
+
+    const picker = page.getByTestId('composer-block-picker');
+    await expect(picker).toBeVisible();
+
+    await page.getByTestId('composer-mode').selectOption('replace_text');
+    await picker.locator('button').first().click();
+    const populatedFind = await page.getByTestId('composer-find').inputValue();
+    expect(populatedFind.length).toBeGreaterThan(0);
+
+    await page.getByTestId('composer-rationale').fill('Clarify repro steps using AST chip');
+    await page.getByTestId('composer-replace').fill('Updated repro step text');
+    await page.getByTestId('btn-composer-submit').click();
+    await expect(page.getByTestId('detail-diff')).toBeVisible();
+
+    await page.goto('/?scenario=waiting');
+    await page.getByTestId('btn-open-composer').click();
+    await page.getByTestId('composer-mode').selectOption('delete_block');
+    await page.getByTestId('composer-block-picker').locator('button').first().click();
+    await expect(page.getByTestId('composer-find')).toHaveValue(/^b0-/);
+
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+
+    await page.getByTestId('composer-rationale').fill('Remove obsolete intro block');
+    await page.getByTestId('btn-composer-submit').click();
+    await expect(page.getByTestId('detail-diff')).toBeVisible();
+  });
+
+  test('ui home v1.3: displays scorecard confidence, real App ID MCP endpoint, copies Rovo prompt, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=home-scorecard');
+    await expect(page.getByTestId('scorecard-confidence')).toContainText('reviewed merges across');
+    await expect(page.getByTestId('mcp-endpoint-url')).toHaveText(
+      'https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2'
+    );
+
+    await page.getByTestId('btn-copy-rovo').click();
+    await expect(page.getByTestId('btn-copy-rovo')).toHaveText('Copied Rovo prompt');
+
+    await page.getByTestId('btn-copy-mcp').click();
+    await expect(page.getByTestId('btn-copy-mcp')).toHaveText('Copied CLI command');
+
+    const accessibility = await new AxeBuilder({ page }).analyze();
+    expect(accessibility.violations).toEqual([]);
+  });
 });
