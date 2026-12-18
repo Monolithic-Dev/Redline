@@ -62,11 +62,15 @@ export function parseDotEnv(content: string): Record<string, string> {
 
 export function loadBenchEnv(
   envOverride?: Record<string, string | undefined>,
-  dotenvPath = resolve(process.cwd(), '.env')
+  dotenvPath?: string
 ): BenchEnv {
+  const localEnv = resolve(process.cwd(), '.env');
+  const parentEnv = resolve(process.cwd(), '..', '.env');
+  const resolvedPath = dotenvPath ?? (existsSync(localEnv) ? localEnv : existsSync(parentEnv) ? parentEnv : localEnv);
+
   let fileVars: Record<string, string> = {};
-  if (existsSync(dotenvPath)) {
-    fileVars = parseDotEnv(readFileSync(dotenvPath, 'utf8'));
+  if (existsSync(resolvedPath)) {
+    fileVars = parseDotEnv(readFileSync(resolvedPath, 'utf8'));
   }
 
   const getVar = (name: string): string => {
