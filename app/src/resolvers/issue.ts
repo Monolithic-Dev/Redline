@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import type { GetIssueStateReq, IssueState } from '../core/api';
+import { countNodes } from '../core/adf/preserve';
+import { readViewOf } from '../core/adf/readview';
 import { keys } from '../core/keys';
 import { needView, readProjectConfig } from '../core/service/authorize';
 import {
@@ -58,6 +60,8 @@ export async function handleGetIssueState(
 
   const fs = issueToFieldSet(issue);
   const currentTokens = tokensForFieldSet(fs);
+  const rv = readViewOf(fs.description);
+  const docCounts = countNodes(fs.description);
 
   return {
     issue: {
@@ -88,6 +92,8 @@ export async function handleGetIssueState(
     recent,
     damage: dmg && !dmg.dismissedAt ? dmg : null,
     currentTokens,
+    blocks: rv.blocks,
+    docCounts,
   };
 }
 

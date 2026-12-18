@@ -4,12 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { guard } from '../../src/resolvers/guard.js';
-import {
-  ALL_22_RESOLVERS,
-  createResolvers,
-  registeredNames,
-} from '../../src/resolvers/index.js';
-import { makeTestEnv } from '../support/builders.js';
+import { ALL_22_RESOLVERS, createResolvers, registeredNames } from '../../src/resolvers/index.js';
+import { handleGetIssueState } from '../../src/resolvers/issue.js';
+import { actorOf, docOf, issueWith, makeTestEnv } from '../support/builders.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DATA_MODEL_PATH = resolve(HERE, '../../../docs/data-model.md');
@@ -118,5 +115,40 @@ describe('guard wrapper and resolver registry (T-B07)', () => {
 
   it('resolvers: all 22 names are registered', () => {
     expect(registeredNames.length).toBe(22);
+  });
+
+  it('getIssueState: returns numbered AST blocks with refs and structured docCounts after authorization', async () => {
+    const env = makeTestEnv();
+    env.jira.seedIssue(
+      issueWith({
+        key: 'SW-55',
+        id: '10055',
+        doc: {
+          version: 1,
+          type: 'doc',
+          content: [
+            ...docOf(['Intro paragraph line']).content,
+            {
+              type: 'table',
+              attrs: {},
+              content: [
+                {
+                  type: 'tableRow',
+                  content: [
+                    { type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Col A' }] }] },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      })
+    );
+
+    const state = await handleGetIssueState({ issueKey: 'SW-55' }, env.depsFor('user-1'), actorOf('user-1'));
+    expect(state.blocks?.length).toBe(2);
+    expect(state.blocks?.[0]?.ref).toMatch(/^b0-[0-9a-f]{8}$/);
+    expect(state.blocks?.[1]?.type).toBe('table');
+    expect(state.docCounts?.tables).toBe(1);
   });
 });

@@ -127,3 +127,10 @@ This file records architecture decisions, deviations from specs, cut order choic
   - Added `app/static/panel/public/icon.svg` so Vite emits `static/panel/build/icon.svg` referenced by `jira:issuePanel`.
   - Deployed to `development` and installed on `krramkumar.atlassian.net`; Forge CLI confirmed: `The version of your app [2.0.0] that was just deployed to [development] is eligible for the Runs on Atlassian program.`
 - Pending `(Rk)` live actions: Developer Console alert rules (`Invocation Success Rate` & `Invocation Errors`), `forge deploy -e production` + sharing install link, live benchmark runner (`app/.env`), clean-site rehearsals R2/R3/R4, screenshots, video, and Devpost submit.
+
+---
+
+## 1.3.0 Context-Aware AST UX & Split-Diff Upgrades (Codegeist Win Polish)
+- Date: Fri 18 Dec 2026
+- Additive Optional Response Fields (`docs/data-model.md`):
+  - `IssueState.blocks?: ReadBlock[]` and `IssueState.docCounts?: Counts` — live AST block inventory (`readViewOf` + `countNodes`) computed from the already-fetched Jira issue after `needView` authorization, enabling click-to-target AST block anchors inside `ProposalComposer` and live structure display on any Jira issue without extra resolvers or scopes.
