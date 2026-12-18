@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { DiffBlock, DiffLine, FieldDiff, Segment } from '../../../../src/core/types';
 
 function SegmentsView({ segments }: { segments: Segment[] }) {
@@ -65,12 +66,71 @@ function DiffLineView({ line }: { line: DiffLine }) {
   return <p className="rl-diff__body">{line.after ?? line.before ?? ''}</p>;
 }
 
-function DescriptionBlockView({ block }: { block: DiffBlock }) {
+function lineBeforeText(line: DiffLine): string {
+  if (line.op === 'ins') return '';
+  if (line.segments && line.segments.length > 0) {
+    return line.segments.filter((s) => s.t !== 'ins').map((s) => s.s).join('');
+  }
+  return line.before ?? '';
+}
+
+function lineAfterText(line: DiffLine): string {
+  if (line.op === 'del') return '';
+  if (line.segments && line.segments.length > 0) {
+    return line.segments.filter((s) => s.t !== 'del').map((s) => s.s).join('');
+  }
+  return line.after ?? line.before ?? '';
+}
+
+function DescriptionBlockView({
+  block,
+  mode,
+}: {
+  block: DiffBlock;
+  mode: 'inline' | 'split';
+}) {
   if (block.kind === 'unchanged') {
     return (
       <div className="rl-diff__context">
         {block.count} {block.count === 1 ? 'unchanged block' : 'unchanged blocks'}
         {block.preview ? ` — ${block.preview}` : ''}
+      </div>
+    );
+  }
+
+  if (mode === 'split') {
+    const beforeLines = block.lines.map(lineBeforeText).filter(Boolean);
+    const afterLines = block.lines.map(lineAfterText).filter(Boolean);
+    return (
+      <div className="rl-diff__block rl-diff-split" tabIndex={-1} data-testid="diff-block-item">
+        <div className="rl-diff-split__col">
+          <div className="rl-diff-split__label">Before</div>
+          <div className="rl-diff__body">
+            {beforeLines.length > 0 ? (
+              beforeLines.map((txt, idx) => (
+                <div key={idx}>
+                  <del className="rl-diff__del">{txt}</del>
+                </div>
+              ))
+            ) : (
+              <span className="rl-diff__context">(empty)</span>
+            )}
+          </div>
+        </div>
+        <div className="rl-diff-split__col">
+          <div className="rl-diff-split__label">After (Proposed)</div>
+          <div className="rl-diff__body">
+            {afterLines.length > 0 ? (
+              afterLines.map((txt, idx) => (
+                <div key={idx}>
+                  <ins className="rl-diff__add">{txt}</ins>
+                </div>
+              ))
+            ) : (
+              <span className="rl-diff__context">(deleted)</span>
+            )}
+          </div>
+        </div>
       </div>
     );
   }
@@ -91,6 +151,8 @@ export function DiffView({
   diff: FieldDiff[];
   testId?: string;
 }) {
+  const [mode, setMode] = useState<'inline' | 'split'>('inline');
+
   if (diff.length === 0) {
     return (
       <div className="rl-diff" data-testid={testId}>
@@ -99,15 +161,43 @@ export function DiffView({
     );
   }
 
+  const hasDescriptionDiff = diff.some((entry) => entry.field === 'description');
+
   return (
-    <div className="rl-diff" data-testid={testId}>
+    <div className="rl-diff" data-testid={testId} data-mode={mode}>
+      {hasDescriptionDiff && (
+        <div className="rl-diff-header">
+          <span className="rl-field-help">Review view</span>
+          <div className="rl-segmented" data-testid="diff-mode-toggle" role="group" aria-label="Diff view layout">
+            <button
+              type="button"
+              className="rl-segmented__btn"
+              aria-pressed={mode === 'inline'}
+              data-testid="btn-diff-inline"
+              onClick={() => setMode('inline')}
+            >
+              Inline
+            </button>
+            <button
+              type="button"
+              className="rl-segmented__btn"
+              aria-pressed={mode === 'split'}
+              data-testid="btn-diff-split"
+              onClick={() => setMode('split')}
+            >
+              Side-by-side
+            </button>
+          </div>
+        </div>
+      )}
+
       {diff.map((entry, index) => {
         if (entry.field === 'description') {
           return (
             <div key={`${entry.field}-${index}`}>
               <h3 className="rl-diff__section-title">Description</h3>
               {(entry.blocks ?? []).map((block, bIdx) => (
-                <DescriptionBlockView key={bIdx} block={block} />
+                <DescriptionBlockView key={bIdx} block={block} mode={mode} />
               ))}
             </div>
           );
