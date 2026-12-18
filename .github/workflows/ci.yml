@@ -22,10 +22,10 @@ jobs:
       - run: npm test -- --coverage
       - run: npm run build
       - name: Forge CLI lint (when Forge credentials configured)
-        if: ${{ secrets.FORGE_API_TOKEN != '' && secrets.FORGE_EMAIL != '' }}
         env:
           FORGE_API_TOKEN: ${{ secrets.FORGE_API_TOKEN }}
           FORGE_EMAIL: ${{ secrets.FORGE_EMAIL }}
+        if: ${{ env.FORGE_API_TOKEN != '' && env.FORGE_EMAIL != '' }}
         run: npx forge lint --non-interactive
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui
