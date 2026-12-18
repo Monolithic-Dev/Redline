@@ -142,6 +142,8 @@ npm run build && npm run test:ui
 
 Commands, environments, and the release checklist: [docs/deployment.md](docs/deployment.md).
 
+Production deployment is available through the guarded **Forge production deploy** GitHub Actions workflow after `FORGE_EMAIL` and `FORGE_API_TOKEN` are configured and the `production` environment is protected. It requires typing `DEPLOY` at manual dispatch and reruns the release gates before deploying.
+
 ## Agents
 
 Five tools: `read_issue_for_edit`, `propose_changes`, `get_changeset`, `list_changesets`, `withdraw_changeset`. There is no merge tool. An agent skill definition lives at [app/skills/redline/SKILL.md](app/skills/redline/SKILL.md).

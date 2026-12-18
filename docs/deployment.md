@@ -79,9 +79,13 @@ Code changes to an installed app are picked up by `forge deploy`; a **new module
 
 ---
 
-## 5. CI and optional deploy workflow
+## 5. CI and production deploy workflow
 
-`.github/workflows/ci.yml` (typecheck, lint, tests with coverage, build, Playwright) is in `project-structure.md`, section 6. It never deploys. Add a manual deploy workflow only if you want it (Rk's DevOps strength; optional, after M1):
+`.github/workflows/ci.yml` (typecheck, lint, tests with coverage, build, Playwright) is in `project-structure.md`, section 6. It never deploys. Production deployment is implemented separately in `.github/workflows/forge-production-deploy.yml` and is intentionally manual.
+
+Before using it, configure `FORGE_EMAIL` and `FORGE_API_TOKEN` as GitHub Actions secrets and create a protected GitHub `production` environment. The workflow requires the manual input `DEPLOY`, serializes production deploys, reruns the source and UI gates, runs Forge lint, and only then runs `forge deploy -e production`. It does not run until both secrets exist.
+
+The workflow is equivalent to the following guarded job:
 
 ```yaml
 name: deploy
