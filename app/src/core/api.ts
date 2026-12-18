@@ -10,6 +10,7 @@ import type {
   Change,
   Changeset,
   ChangesetStatus,
+  Counts,
   DamageFlag,
   ErrorCode,
   FieldDiff,
@@ -191,6 +192,8 @@ export interface IssueState {
   recent: ChangesetSummary[];
   damage: DamageFlag | null;
   currentTokens: Tokens;
+  blocks?: ReadBlock[];
+  docCounts?: Counts;
 }
 
 export interface ListChangesetsReq extends Page {
