@@ -5,9 +5,10 @@ This checklist covers the remaining live-only work after the repository and CI g
 ## Verified repository state
 
 - Integrated branch: `development`
-- Latest integrated commit: `fcd9188`
-- Latest GitHub Actions run: `50310160427` — successful
-- Local/CI gates: install, typecheck, lint, manifest/security checks, unit coverage, build, and Playwright/axe UI tests
+- Latest integrated commit: `0962c24` (PR #22, enterprise settings experience and panel accessibility hardening)
+- Latest GitHub Actions run: `50353736070` — successful on the merged PR head `906dbe8`
+- Local/CI gates: install, typecheck, lint, manifest/security checks, unit coverage, build, and all 39 Playwright/axe UI tests
+- Current release state: repository and CI gates are green; Forge authentication, live deployment, production install URL, and public demo URL remain unverified
 - Forge lint is conditional in CI and runs when `FORGE_API_TOKEN` and `FORGE_EMAIL` repository secrets are configured.
 
 ## Authenticate Forge locally
