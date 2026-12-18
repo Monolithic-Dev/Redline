@@ -110,12 +110,22 @@ export function Home() {
 
   return (
     <main className="rl-shell" data-testid="home-root">
-      <header className="rl-header">
-        <div>
+      <header className="rl-header rl-hero">
+        <div className="rl-hero__glow" aria-hidden="true" />
+        <div className="rl-hero__copy">
+          <span className="rl-eyebrow"><span className="rl-eyebrow__dot" />Jira change control</span>
           <h1>Redline</h1>
-          <p>Review AI edits before they touch Jira.</p>
+          <p>Review AI edits with confidence before they touch Jira.</p>
+          <div className="rl-hero__proof" aria-label="Redline safeguards">
+            <span>Preview first</span>
+            <span>Conflict-aware</span>
+            <span>Undoable</span>
+          </div>
         </div>
-        <LimitsLink />
+        <div className="rl-hero__aside">
+          <div className="rl-hero__orb" aria-hidden="true"><span>RL</span></div>
+          <LimitsLink />
+        </div>
       </header>
 
       {error && (
