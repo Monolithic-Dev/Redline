@@ -2,6 +2,23 @@
 
 All notable changes to Redline are documented here. Detailed architectural & spec decisions live in [docs/CHANGES.md](docs/CHANGES.md).
 
+## [1.3.0] - 2026-12-18
+
+Context-aware AST composer upgrades, side-by-side diff viewer, and live agent-connect controls on top of the frozen `1.0.0` [docs/data-model.md](docs/data-model.md) contract (zero new scopes, resolvers, storage keys, or error codes).
+
+### Added
+- **Live AST structure bar & clickable block chips (`getIssueState`, `IssuePanel`, `ProposalComposer`):** `handleGetIssueState` attaches optional `blocks?: ReadBlock[]` and `docCounts?: Counts` to `IssueState` from the already-fetched Jira issue after `needView` authorization; the issue panel renders a structural context bar (`blocks · tables · mentions · images · links · short hash`) and clickable AST block chips inside `+ Propose edit` to target `replace_text`, anchor `insert_block_after`, or select `delete_block`.
+- **Inline / Side-by-side redline diff switcher (`DiffView`) & Token proof disclosure (`IssuePanel`):** Reviewers can toggle between compact inline redline diff and two-column **Before** | **After (Proposed)** view, and expand per-field base/result hash tokens (`Verification & token proof`).
+- **Agent scorecard confidence & live App ID Connect card (`AgentScorecard`, `Home`):** Summarizes reviewed merges vs undone count alongside `asUser` execution, displays the registered Forge MCP endpoint (`https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2` and gateway path), and adds a one-click **Copy Rovo prompt** button targeting an open/sample issue.
+- **Benchmark `.env` fallback (`loadBenchEnv`):** Falls back cleanly to root `../.env` when `app/.env` is absent and no explicit `dotenvPath` override is passed.
+
+## [1.2.0] - 2026-12-17
+
+In-panel authoring, Home governance dashboard, and live Jira Cloud fixes verified on `krramkumar.atlassian.net`:
+- **In-panel `+ Propose edit` Composer (`ProposalComposer`)**: Propose Markdown insertions, exact text replacements, summary updates, or label changes directly in the panel without needing Rovo (`proposeFromPanel`).
+- **Home governance dashboard (`Home.tsx`)**: Added 4-card KPI strip (`Open`, `Merged`, `Undone`, `Protected`), agent and status activity filters, `@forge/bridge` `router.open` deep links, and one-click MCP CLI command copy.
+- **Live Jira Cloud fixes**: Fixed `getPermissions` `?issueId=` query mismatch, fixed `Sample scenarios` card rendering on already-sampled issues, fixed `Undo merge` token reconciliation (`resultTokens` & `description:<idx>` anchors), and switched UI font stack to `--rl-font-body` sans-serif.
+
 ## [1.1.0] - 2026-12-16
 
 Win-upgrades & production-hardening release on top of the frozen `1.0.0` [docs/data-model.md](docs/data-model.md) contract (zero new scopes, zero new resolvers, zero new storage key families, zero new error codes).
