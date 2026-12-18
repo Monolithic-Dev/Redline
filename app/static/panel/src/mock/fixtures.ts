@@ -275,6 +275,37 @@ export function buildScenario(name: string): MockScenarioData {
     recent: [earlierSummary],
     damage: null,
     currentTokens: { description: 'tok-cur-desc', summary: 'tok-cur-sum', labels: 'tok-cur-lbl', priority: 'tok-cur-pri' },
+    blocks: [
+      {
+        ref: 'b0-11223344',
+        type: 'paragraph',
+        lines: ['Customers on Safari cannot complete checkout.'],
+      },
+      {
+        ref: 'b1-22334455',
+        type: 'table',
+        lines: ['Browser / Result', 'Safari 17 / Hangs after 5 s'],
+        rows: [
+          ['Browser', 'Result'],
+          ['Safari 17', 'Hangs after 5 s'],
+        ],
+      },
+      {
+        ref: 'b2-33445566',
+        type: 'orderedList',
+        lines: ['Click on the clck button, checkout hangs'],
+      },
+    ],
+    docCounts: {
+      media: 0,
+      mentions: 1,
+      links: 0,
+      tables: 1,
+      unknown: 0,
+      statuses: 0,
+      dates: 0,
+      emojis: 0,
+    },
   };
 
   const baseCsId = waitingSummary.id;

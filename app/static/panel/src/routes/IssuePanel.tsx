@@ -44,6 +44,21 @@ function formatSummaryStrip(selected: GetChangesetRes): string {
   return `${opCount} ${opCount === 1 ? 'change' : 'changes'} · ${riskLabel} · ${keepsPart} · ${conflictPart} · proposed by ${proposer} via ${via}`;
 }
 
+function formatAstSummary(issueState: IssueState): string | null {
+  const blocks = issueState.blocks;
+  const counts = issueState.docCounts;
+  if (!blocks && !counts) return null;
+  const parts: string[] = [];
+  if (blocks) parts.push(`${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`);
+  if (counts) {
+    if (counts.tables > 0) parts.push(`${counts.tables} ${counts.tables === 1 ? 'table' : 'tables'}`);
+    if (counts.mentions > 0) parts.push(`${counts.mentions} ${counts.mentions === 1 ? 'mention' : 'mentions'}`);
+    if (counts.media > 0) parts.push(`${counts.media} ${counts.media === 1 ? 'image' : 'images'}`);
+    if (counts.links > 0) parts.push(`${counts.links} ${counts.links === 1 ? 'link' : 'links'}`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : '0 blocks';
+}
+
 export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [issueState, setIssueState] = useState<IssueState | null>(null);
   const [selected, setSelected] = useState<GetChangesetRes | null>(null);
@@ -435,6 +450,19 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
         />
       )}
 
+      {!initialLoading && issueState && formatAstSummary(issueState) && (
+        <div className="rl-context-bar" data-testid="ast-context-bar">
+          <span>
+            <strong>AST context:</strong> {formatAstSummary(issueState)}
+          </span>
+          {issueState.currentTokens.description && (
+            <span className="rl-token-code">
+              hash:{issueState.currentTokens.description.slice(0, 10)}
+            </span>
+          )}
+        </div>
+      )}
+
       <nav className="rl-tabs" role="tablist" aria-label="Redline sections">
         <button
           type="button"
@@ -486,6 +514,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
             <ProposalComposer
               issueKey={issueKey}
               currentSummary={issueState.issue.summary}
+              blocks={issueState.blocks}
               busy={busyAction !== null}
               onStartBusy={() => setBusyAction('propose')}
               onStopBusy={() => setBusyAction(null)}
@@ -770,6 +799,23 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
                 <li key={idx}>{lbl}</li>
               ))}
             </ul>
+          </details>
+
+          <details data-testid="token-proof-disclosure">
+            <summary>Verification &amp; token proof</summary>
+            <div className="rl-card">
+              <div className="rl-field-help">
+                Redline verifies these SHA-256 field digests before locking and writing as you in Jira:
+              </div>
+              {Object.entries(selected.view.currentTokens).map(([field, tok]) => (
+                <div key={field} className="rl-row-between">
+                  <strong>{field}</strong>
+                  <span className="rl-token-code">
+                    {String(tok).slice(0, 12)} → {String(selected.view.resultTokens[field as keyof typeof selected.view.resultTokens] ?? 'unchanged').slice(0, 12)}
+                  </span>
+                </div>
+              ))}
+            </div>
           </details>
 
           <Timeline events={selected.changeset.events} />

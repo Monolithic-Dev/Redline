@@ -1,14 +1,25 @@
 import { useState } from 'react';
+import type { ReadBlock } from '../../../../src/core/api';
 import type { Change } from '../../../../src/core/types';
 import { panelApi } from '../api';
 import type { ErrorState } from './ErrorBanner';
 import { Button } from './ui';
 
-type ComposerMode = 'replace_text' | 'append_markdown' | 'summary' | 'label';
+type ComposerMode = 'replace_text' | 'append_markdown' | 'delete_block' | 'summary' | 'label';
+
+function previewBlockLabel(block: ReadBlock): string {
+  const firstLine =
+    block.lines.find((l) => l.trim().length > 0)?.trim() ??
+    (block.rows && block.rows[0] ? block.rows[0].join(' | ') : '') ??
+    block.type;
+  const trimmed = firstLine.length > 36 ? `${firstLine.slice(0, 36)}…` : firstLine;
+  return `${block.ref} (${block.type}): ${trimmed}`;
+}
 
 export function ProposalComposer({
   issueKey,
   currentSummary,
+  blocks,
   busy,
   onStartBusy,
   onStopBusy,
@@ -18,6 +29,7 @@ export function ProposalComposer({
 }: {
   issueKey: string;
   currentSummary: string;
+  blocks?: ReadBlock[];
   busy: boolean;
   onStartBusy: () => void;
   onStopBusy: () => void;
@@ -29,9 +41,30 @@ export function ProposalComposer({
   const [rationale, setRationale] = useState('');
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
+  const [targetBlockRef, setTargetBlockRef] = useState<string>('');
+  const [afterBlockRef, setAfterBlockRef] = useState<string>('');
   const [markdown, setMarkdown] = useState('');
   const [valueText, setValueText] = useState('');
   const [validationMsg, setValidationMsg] = useState<string | null>(null);
+
+  const issueBlocks = blocks ?? [];
+
+  const handleSelectBlock = (b: ReadBlock) => {
+    const firstNonEmpty = b.lines.find((l) => l.trim().length > 0)?.trim() ?? '';
+    if (mode === 'replace_text') {
+      setTargetBlockRef(b.ref);
+      if (firstNonEmpty) {
+        setFindText(firstNonEmpty);
+        if (!replaceText) setReplaceText(firstNonEmpty);
+      }
+    } else if (mode === 'append_markdown') {
+      setAfterBlockRef((prev) => (prev === b.ref ? '' : b.ref));
+    } else if (mode === 'delete_block') {
+      setTargetBlockRef(b.ref);
+      if (firstNonEmpty) setFindText(firstNonEmpty);
+    }
+    setValidationMsg(null);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,17 +85,35 @@ export function ProposalComposer({
         op: 'replace_text',
         find: findText,
         replace: replaceText,
+        ...(targetBlockRef ? { targetBlockRef } : {}),
       };
     } else if (mode === 'append_markdown') {
       if (!markdown.trim()) {
-        setValidationMsg('Enter Markdown content to append to the issue description.');
+        setValidationMsg('Enter Markdown content to insert into the issue description.');
+        return;
+      }
+      change = afterBlockRef
+        ? {
+            field: 'description',
+            op: 'insert_block_after',
+            afterBlockRef,
+            markdown: markdown.trim(),
+          }
+        : {
+            field: 'description',
+            op: 'insert_block_after',
+            position: 'end',
+            markdown: markdown.trim(),
+          };
+    } else if (mode === 'delete_block') {
+      if (!targetBlockRef && !findText.trim()) {
+        setValidationMsg('Select an AST block above or enter text matching the block to delete.');
         return;
       }
       change = {
         field: 'description',
-        op: 'insert_block_after',
-        position: 'end',
-        markdown: markdown.trim(),
+        op: 'delete_block',
+        ...(targetBlockRef ? { blockRef: targetBlockRef } : { blockText: findText.trim() }),
       };
     } else if (mode === 'summary') {
       if (!valueText.trim()) {
@@ -122,7 +173,7 @@ export function ProposalComposer({
         </Button>
       </div>
       <p className="rl-field-help">
-        Nothing changes in Jira yet — Redline computes the structural diff, risk tier, and plain-text loss check for review.
+        Nothing changes in Jira yet — Redline computes the structural AST diff, risk tier, and plain-text loss check for review.
       </p>
 
       <form className="rl-composer" onSubmit={(e) => void handleSubmit(e)}>
@@ -145,12 +196,42 @@ export function ProposalComposer({
               }
             }}
           >
-            <option value="append_markdown">Append Markdown section to description</option>
+            <option value="append_markdown">Insert Markdown section in description</option>
             <option value="replace_text">Replace exact phrase in description</option>
+            <option value="delete_block">Delete targeted block from description</option>
             <option value="summary">Update issue summary</option>
             <option value="label">Add label</option>
           </select>
         </div>
+
+        {issueBlocks.length > 0 &&
+          (mode === 'replace_text' || mode === 'append_markdown' || mode === 'delete_block') && (
+            <div className="rl-composer__field">
+              <span className="rl-composer__label">
+                {mode === 'append_markdown'
+                  ? `Insert position (${afterBlockRef ? `after ${afterBlockRef}` : 'end of description'}) — click a block to anchor`
+                  : `Target AST block from ${issueKey}${targetBlockRef ? ` (${targetBlockRef})` : ''}`}
+              </span>
+              <div className="rl-block-chips" data-testid="composer-block-picker">
+                {issueBlocks.slice(0, 10).map((b) => {
+                  const selectedChip =
+                    mode === 'append_markdown' ? afterBlockRef === b.ref : targetBlockRef === b.ref;
+                  return (
+                    <button
+                      key={b.ref}
+                      type="button"
+                      className={`rl-block-chip${selectedChip ? ' rl-block-chip--active' : ''}`}
+                      data-testid={`block-chip-${b.ref}`}
+                      disabled={busy}
+                      onClick={() => handleSelectBlock(b)}
+                    >
+                      {previewBlockLabel(b)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
         <div className="rl-composer__field">
           <label className="rl-composer__label" htmlFor="rl-composer-rationale">
@@ -171,7 +252,7 @@ export function ProposalComposer({
         {mode === 'append_markdown' && (
           <div className="rl-composer__field">
             <label className="rl-composer__label" htmlFor="rl-composer-markdown">
-              Markdown to append
+              Markdown to insert
             </label>
             <textarea
               id="rl-composer-markdown"
@@ -197,10 +278,13 @@ export function ProposalComposer({
                 className="rl-input"
                 data-testid="composer-find"
                 type="text"
-                placeholder="Copy exact phrase from issue description"
+                placeholder="Click a block above or copy exact phrase"
                 value={findText}
                 disabled={busy}
-                onChange={(e) => setFindText(e.target.value)}
+                onChange={(e) => {
+                  setFindText(e.target.value);
+                  setTargetBlockRef('');
+                }}
               />
             </div>
             <div className="rl-composer__field">
@@ -219,6 +303,27 @@ export function ProposalComposer({
               />
             </div>
           </>
+        )}
+
+        {mode === 'delete_block' && (
+          <div className="rl-composer__field">
+            <label className="rl-composer__label" htmlFor="rl-composer-find">
+              Block text or AST ref
+            </label>
+            <input
+              id="rl-composer-find"
+              className="rl-input"
+              data-testid="composer-find"
+              type="text"
+              placeholder="Select a block chip above or enter block text"
+              value={targetBlockRef || findText}
+              disabled={busy}
+              onChange={(e) => {
+                setTargetBlockRef('');
+                setFindText(e.target.value);
+              }}
+            />
+          </div>
         )}
 
         {(mode === 'summary' || mode === 'label') && (

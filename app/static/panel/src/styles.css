@@ -583,3 +583,103 @@ input {
   font-weight: 600;
   color: var(--ds-text-subtle);
 }
+
+.rl-context-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-xs);
+  padding: 6px 10px;
+  border-radius: var(--ds-radius-s);
+  background-color: var(--ds-surface-raised);
+  border: 1px solid var(--ds-border);
+  font-size: 12px;
+  color: var(--ds-text-subtle);
+}
+
+.rl-block-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rl-block-chip {
+  appearance: none;
+  border: 1px solid var(--ds-border-bold);
+  background-color: var(--ds-surface);
+  color: var(--ds-text);
+  border-radius: var(--ds-radius-s);
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+}
+
+.rl-block-chip--active {
+  border-color: var(--ds-link);
+  background-color: var(--ds-background-information);
+  color: var(--ds-text-information);
+  font-weight: 600;
+}
+
+.rl-diff-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ds-space-s);
+}
+
+.rl-segmented {
+  display: inline-flex;
+  border: 1px solid var(--ds-border-bold);
+  border-radius: var(--ds-radius-s);
+  overflow: hidden;
+}
+
+.rl-segmented__btn {
+  appearance: none;
+  border: 0;
+  background: var(--ds-surface);
+  color: var(--ds-text-subtle);
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rl-segmented__btn[aria-pressed='true'] {
+  background: var(--ds-background-brand-bold);
+  color: var(--ds-text-inverse);
+}
+
+.rl-diff-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ds-space-s);
+}
+
+.rl-diff-split__col {
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: var(--ds-radius-s);
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface-raised);
+  overflow-wrap: anywhere;
+}
+
+.rl-diff-split__label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--ds-text-subtle);
+  margin-bottom: 4px;
+}
+
+.rl-token-code {
+  font-family: var(--ds-font-mono);
+  font-size: 12px;
+  word-break: break-all;
+}
