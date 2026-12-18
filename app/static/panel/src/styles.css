@@ -989,3 +989,58 @@ input {
 [data-color-mode='dark'] .rl-tour-step--done {
   color: #baf3db !important;
 }
+
+/* Explicit fallbacks keep the panel readable while Forge/Jira theme tokens settle. */
+.rl-shell,
+.rl-card,
+.rl-title,
+.rl-tab,
+.rl-btn--link,
+.rl-field-help,
+.rl-card__meta,
+.rl-context-bar {
+  color: #344054 !important;
+}
+
+.rl-title,
+.rl-card h1,
+.rl-card h2,
+.rl-card h3 {
+  color: #101828 !important;
+}
+
+.rl-tab[aria-selected='true'],
+.rl-btn--link {
+  color: #0757b8 !important;
+}
+
+.rl-lozenge--info { color: #064e9b !important; }
+.rl-lozenge--warning { color: #694b00 !important; }
+.rl-lozenge--success { color: #0f5b3a !important; }
+
+[data-color-mode='dark'] .rl-shell,
+[data-color-mode='dark'] .rl-card,
+[data-color-mode='dark'] .rl-title,
+[data-color-mode='dark'] .rl-tab,
+[data-color-mode='dark'] .rl-btn--link,
+[data-color-mode='dark'] .rl-field-help,
+[data-color-mode='dark'] .rl-card__meta,
+[data-color-mode='dark'] .rl-context-bar {
+  color: #c5d5ea !important;
+}
+
+[data-color-mode='dark'] .rl-title,
+[data-color-mode='dark'] .rl-card h1,
+[data-color-mode='dark'] .rl-card h2,
+[data-color-mode='dark'] .rl-card h3 {
+  color: #f8fafc !important;
+}
+
+[data-color-mode='dark'] .rl-tab[aria-selected='true'],
+[data-color-mode='dark'] .rl-btn--link {
+  color: #a9c7ff !important;
+}
+
+[data-color-mode='dark'] .rl-lozenge--info { color: #b8d6ff !important; }
+[data-color-mode='dark'] .rl-lozenge--warning { color: #f5cd47 !important; }
+[data-color-mode='dark'] .rl-lozenge--success { color: #baf3db !important; }

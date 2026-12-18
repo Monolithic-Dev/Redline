@@ -366,7 +366,7 @@ export function Home() {
                     const issueTarget = home.open[0]?.issueKey ?? home.sampleIssues[0]?.key ?? 'KAN-1';
                     const prompt = `Ask Redline Assistant to read ${issueTarget} and propose fixing any formatting or wording typos without altering tables, mentions, or images.`;
                     try {
-                      void navigator.clipboard?.writeText(prompt);
+                      void navigator.clipboard?.writeText(prompt)?.catch(() => undefined);
                     } catch {
                       // Clipboard may be unavailable in restricted contexts
                     }
@@ -389,7 +389,7 @@ export function Home() {
                   onClick={() => {
                     const cmd = `claude mcp add --transport http redline https://mcp.atlassian.com/forge/${FORGE_APP_ID}`;
                     try {
-                      void navigator.clipboard?.writeText(cmd);
+                      void navigator.clipboard?.writeText(cmd)?.catch(() => undefined);
                     } catch {
                       // Clipboard may be unavailable in restricted contexts
                     }
