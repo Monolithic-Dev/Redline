@@ -426,6 +426,24 @@ export function buildScenario(name: string): MockScenarioData {
     };
   }
 
+  if (name === 'peer-overlap') {
+    changesets[baseCsId] = {
+      changeset: makeDetail(),
+      view: makeView({
+        peerOverlaps: [
+          {
+            id: 'cs_10012_01JHXPEER0000000000000002',
+            agentName: 'Claude MCP',
+            via: 'mcp',
+            rationale: 'Update rollout notes in description',
+            fields: ['description'],
+            riskTier: 'low',
+          },
+        ],
+      }),
+    };
+  }
+
   if (name === 'stale-on-merge') {
     return {
       moduleKey: 'redline-issue-panel',

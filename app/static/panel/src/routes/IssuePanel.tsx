@@ -5,6 +5,7 @@ import type {
   MergeRes,
   RevertRes,
 } from '../../../../src/core/api';
+import type { FieldDiff, PreserveReport } from '../../../../src/core/types';
 import { formatRelativeTime } from '../a11y';
 import { panelApi } from '../api';
 import { ConflictList } from '../components/ConflictList';
@@ -59,6 +60,47 @@ function formatAstSummary(issueState: IssueState): string | null {
   return parts.length > 0 ? parts.join(' · ') : '0 blocks';
 }
 
+function formatBlastRadius(diff: FieldDiff[], preserve: PreserveReport): string {
+  const descDiff = diff.find((d) => d.field === 'description');
+  let modified = 0;
+  let untouched = 0;
+  for (const b of descDiff?.blocks ?? []) {
+    if (b.kind === 'unchanged') untouched += b.count;
+    else modified += 1;
+  }
+  const guarded: string[] = [];
+  if (preserve.after.tables > 0) guarded.push(`${preserve.after.tables} ${preserve.after.tables === 1 ? 'table' : 'tables'}`);
+  if (preserve.after.mentions > 0) guarded.push(`${preserve.after.mentions} ${preserve.after.mentions === 1 ? 'mention' : 'mentions'}`);
+  if (preserve.after.media > 0) guarded.push(`${preserve.after.media} ${preserve.after.media === 1 ? 'image' : 'images'}`);
+  if (preserve.after.links > 0) guarded.push(`${preserve.after.links} ${preserve.after.links === 1 ? 'link' : 'links'}`);
+  const scopePart =
+    descDiff && (modified > 0 || untouched > 0)
+      ? `${modified} modified block(s) · ${untouched} untouched block(s) preserved byte-for-byte`
+      : 'Metadata-only update (description untouched)';
+  const guardPart = guarded.length > 0 ? ` · Guarded intact: ${guarded.join(', ')}` : '';
+  return `${scopePart}${guardPart}`;
+}
+
+function formatMergeReceiptMarkdown(selected: GetChangesetRes, mergeRes: MergeRes | null): string {
+  const reviewer =
+    selected.changeset.merge?.by.displayName ||
+    selected.changeset.merge?.by.accountId ||
+    selected.changeset.proposedBy.displayName ||
+    'reviewer';
+  const mergedAt = selected.changeset.merge?.at ?? mergeRes?.verification.checkedAt ?? selected.changeset.updatedAt;
+  const beforeHash = selected.view.currentTokens.description?.slice(0, 12) ?? 'n/a';
+  const afterHash = selected.view.resultTokens.description?.slice(0, 12) ?? 'n/a';
+  return [
+    `### Redline Merge Receipt — ${selected.changeset.issueKey}`,
+    `- **Changeset:** \`${selected.changeset.id}\``,
+    `- **Merged as:** ${reviewer} (\`asUser\`) at \`${mergedAt}\``,
+    `- **Source / Agent:** ${selected.changeset.agentName ?? selected.changeset.via}`,
+    `- **Structural risk:** ${selected.view.risk.tier}`,
+    `- **SHA-256 verification:** \`${beforeHash}\` -> \`${afterHash}\``,
+    `- **Summary:** ${selected.changeset.rationale}`,
+  ].join('\n');
+}
+
 export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [issueState, setIssueState] = useState<IssueState | null>(null);
   const [selected, setSelected] = useState<GetChangesetRes | null>(null);
@@ -80,6 +122,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [receiptCopied, setReceiptCopied] = useState(false);
 
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailRootRef = useRef<HTMLElement>(null);
@@ -123,6 +166,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
     setSelected(res.data);
     setMergeResult(null);
     setRevertResult(null);
+    setReceiptCopied(false);
     setAnnouncement(`Opened proposal: ${res.data.changeset.rationale}`);
   }, []);
 
@@ -685,10 +729,35 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
             </div>
             <RiskReasonsList reasons={selected.view.risk.reasons} />
             <PreservePill preserve={selected.view.preserve} />
+            <div className="rl-blast-bar" data-testid="blast-radius-bar">
+              <strong>Blast radius:</strong> {formatBlastRadius(selected.view.diff, selected.view.preserve)}
+            </div>
             {issueState?.features.naiveLossCard !== false && (
               <NaiveLossCard naiveLoss={selected.view.naiveLoss} />
             )}
           </article>
+
+          {(selected.view.peerOverlaps ?? []).length > 0 && (
+            <SectionMessage
+              appearance="warning"
+              title="Overlapping proposals in queue"
+              testId="peer-collision-radar"
+            >
+              <div>
+                {selected.view.peerOverlaps!.length} other waiting{' '}
+                {selected.view.peerOverlaps!.length === 1 ? 'proposal touches' : 'proposals touch'} the same
+                field(s) on {issueKey}. Merging one first may cause rebasing or conflicts on the others:
+              </div>
+              <ul>
+                {selected.view.peerOverlaps!.map((peer) => (
+                  <li key={peer.id}>
+                    <strong>{peer.agentName ?? VIA_LABELS[peer.via] ?? peer.via}</strong> ({peer.fields.join(', ')}):{' '}
+                    {peer.rationale}
+                  </li>
+                ))}
+              </ul>
+            </SectionMessage>
+          )}
 
           {selected.view.flags.stale && (
             <SectionMessage
@@ -764,6 +833,36 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
                   issue.
                 </div>
               )}
+              <div className="rl-receipt-card" data-testid="merge-receipt-card">
+                <div className="rl-row-between">
+                  <span>
+                    <strong>Merge receipt:</strong> written as{' '}
+                    {selected.changeset.merge?.by.displayName ??
+                      selected.changeset.proposedBy.displayName ??
+                      'reviewing user'}{' '}
+                    · digest{' '}
+                    <code className="rl-token-code">
+                      {selected.view.currentTokens.description?.slice(0, 8) ?? 'n/a'} →{' '}
+                      {selected.view.resultTokens.description?.slice(0, 8) ?? 'n/a'}
+                    </code>
+                  </span>
+                  <Button
+                    variant="link"
+                    testId="btn-copy-receipt"
+                    onClick={() => {
+                      const md = formatMergeReceiptMarkdown(selected, mergeResult);
+                      try {
+                        void navigator.clipboard?.writeText(md)?.catch(() => undefined);
+                      } catch {
+                        // Clipboard may be unavailable in restricted contexts
+                      }
+                      setReceiptCopied(true);
+                    }}
+                  >
+                    {receiptCopied ? 'Copied merge receipt' : 'Copy merge receipt'}
+                  </Button>
+                </div>
+              </div>
             </SectionMessage>
           )}
 

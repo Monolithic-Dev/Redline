@@ -91,6 +91,9 @@ export async function invoke<T = unknown>(
     }
 
     case 'proposeFromPanel': {
+      if (typeof window !== 'undefined') {
+        (window as unknown as { __redlineLastPropose?: unknown }).__redlineLastPropose = payload;
+      }
       const rationale = String(payload.rationale ?? '').trim();
       const changes = Array.isArray(payload.changes) ? payload.changes : [];
       if (!rationale || changes.length === 0) {
