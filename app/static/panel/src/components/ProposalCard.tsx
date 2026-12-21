@@ -12,6 +12,8 @@ export function ProposalCard({
   onOpen: (id: string) => void;
 }) {
   const actorLabel = item.agentName ?? VIA_LABELS[item.via] ?? item.via;
+  const channelLabel = VIA_LABELS[item.via] ?? item.via;
+  const showChannel = actorLabel !== channelLabel;
 
   return (
     <article
@@ -25,6 +27,9 @@ export function ProposalCard({
           {STATUS_LABELS[item.status]}
         </Lozenge>
         <RiskLozenge tier={item.riskTier} />
+        {showChannel && (
+          <Lozenge appearance="default">{channelLabel}</Lozenge>
+        )}
         <span>{actorLabel}</span>
         <time dateTime={item.createdAt} title={item.createdAt}>
           {formatRelativeTime(item.createdAt)}

@@ -1128,3 +1128,32 @@ html[data-color-mode='dark'] {
   border-top: 1px solid var(--ds-border);
   font-size: 12px;
 }
+
+.rl-confidence-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 6px;
+}
+
+.rl-confidence-item {
+  padding: 5px 8px;
+  border-radius: var(--ds-radius-s);
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface-raised);
+  color: #101828;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.rl-confidence-item[data-ok='true'] {
+  background-color: var(--ds-background-success);
+  color: #0f5b3a;
+}
+
+[data-color-mode='dark'] .rl-confidence-item {
+  color: #e2e8f0;
+}
+
+[data-color-mode='dark'] .rl-confidence-item[data-ok='true'] {
+  color: #baf3db;
+}

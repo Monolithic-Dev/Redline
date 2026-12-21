@@ -101,6 +101,36 @@ function formatMergeReceiptMarkdown(selected: GetChangesetRes, mergeRes: MergeRe
   ].join('\n');
 }
 
+function formatOrderHint(
+  order: 'either' | 'this-first' | 'peer-first' | 'manual' | undefined,
+  peerLabel: string
+): string | null {
+  switch (order) {
+    case 'either':
+      return 'Either merge order applies cleanly.';
+    case 'this-first':
+      return 'Recommended order: merge this proposal first (reverse order conflicts).';
+    case 'peer-first':
+      return `Recommended order: merge ${peerLabel} first (merging this first causes a conflict on the peer).`;
+    case 'manual':
+      return 'Both merge orders conflict on the same text — review and revise one proposal.';
+    default:
+      return null;
+  }
+}
+
+function formatRevisionPrompt(selected: GetChangesetRes): string {
+  const cs = selected.changeset;
+  const reason =
+    cs.review?.comment?.trim() ||
+    selected.view.opStates
+      .filter((o) => o.state === 'conflict')
+      .map((o) => `op ${o.index} (${o.reason ?? 'CONFLICT'})`)
+      .join(', ') ||
+    'revise proposal against current issue text';
+  return `Call get_changeset for ${cs.id} on ${cs.issueKey}, then read_issue_for_edit for ${cs.issueKey}. Address this feedback: "${reason}". Submit a revised proposal via propose_changes with a new requestId (never edit Jira directly).`;
+}
+
 export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [issueState, setIssueState] = useState<IssueState | null>(null);
   const [selected, setSelected] = useState<GetChangesetRes | null>(null);
@@ -122,7 +152,9 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
   const [compareVersionId, setCompareVersionId] = useState<string | null>(null);
   const [shortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
+  const [composerSeedRationale, setComposerSeedRationale] = useState<string | undefined>(undefined);
   const [receiptCopied, setReceiptCopied] = useState(false);
+  const [revisionCopied, setRevisionCopied] = useState(false);
 
   const detailHeadingRef = useRef<HTMLHeadingElement>(null);
   const detailRootRef = useRef<HTMLElement>(null);
@@ -167,6 +199,7 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
     setMergeResult(null);
     setRevertResult(null);
     setReceiptCopied(false);
+    setRevisionCopied(false);
     setAnnouncement(`Opened proposal: ${res.data.changeset.rationale}`);
   }, []);
 
@@ -559,13 +592,18 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
               issueKey={issueKey}
               currentSummary={issueState.issue.summary}
               blocks={issueState.blocks}
+              initialRationale={composerSeedRationale}
               busy={busyAction !== null}
               onStartBusy={() => setBusyAction('propose')}
               onStopBusy={() => setBusyAction(null)}
               onError={(err) => setError(err)}
-              onCancel={() => setComposerOpen(false)}
+              onCancel={() => {
+                setComposerOpen(false);
+                setComposerSeedRationale(undefined);
+              }}
               onProposed={(newId) => {
                 setComposerOpen(false);
+                setComposerSeedRationale(undefined);
                 setAnnouncement('Proposal created for review.');
                 void (async () => {
                   await loadIssue();
@@ -749,12 +787,20 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
                 field(s) on {issueKey}. Merging one first may cause rebasing or conflicts on the others:
               </div>
               <ul>
-                {selected.view.peerOverlaps!.map((peer) => (
-                  <li key={peer.id}>
-                    <strong>{peer.agentName ?? VIA_LABELS[peer.via] ?? peer.via}</strong> ({peer.fields.join(', ')}):{' '}
-                    {peer.rationale}
-                  </li>
-                ))}
+                {selected.view.peerOverlaps!.map((peer) => {
+                  const peerLabel = peer.agentName ?? VIA_LABELS[peer.via] ?? peer.via;
+                  const orderHint = formatOrderHint(peer.recommendedOrder, peerLabel);
+                  return (
+                    <li key={peer.id}>
+                      <strong>{peerLabel}</strong> ({peer.fields.join(', ')}): {peer.rationale}
+                      {orderHint && (
+                        <div className="rl-field-help" data-testid={`peer-order-${peer.recommendedOrder}`}>
+                          {orderHint}
+                        </div>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </SectionMessage>
           )}
@@ -918,6 +964,59 @@ export function IssuePanel({ issueKey }: { issueKey: string }) {
           </details>
 
           <Timeline events={selected.changeset.events} />
+
+          {(selected.changeset.status === 'proposed' || selected.changeset.status === 'failed') && (
+            <div className="rl-confidence-list" data-testid="confidence-checklist" aria-label="Pre-merge safety checks">
+              <div className="rl-confidence-item" data-ok={Object.keys(selected.view.preserve.lost).length === 0}>
+                {Object.keys(selected.view.preserve.lost).length === 0 ? '✓' : '⚠'} Non-target rich nodes preserved
+              </div>
+              <div className="rl-confidence-item" data-ok={!selected.view.flags.stale}>
+                {!selected.view.flags.stale ? '✓ Base tokens current' : '⚠ Issue changed (rebased diff)'}
+              </div>
+              <div className="rl-confidence-item" data-ok={(selected.view.peerOverlaps ?? []).length === 0}>
+                {(selected.view.peerOverlaps ?? []).length === 0
+                  ? '✓ No overlapping proposals'
+                  : `⚠ ${selected.view.peerOverlaps!.length} overlapping proposal(s)`}
+              </div>
+              <div className="rl-confidence-item" data-ok={Boolean(issueState?.features.revert)}>
+                {issueState?.features.revert ? '✓ 1-click Undo ready' : '– Undo disabled'}
+              </div>
+            </div>
+          )}
+
+          {(selected.changeset.status === 'rejected' || selected.view.flags.conflict) && (
+            <div className="rl-actions" data-testid="revision-loop-actions">
+              <Button
+                variant="secondary"
+                testId="btn-copy-revision-prompt"
+                onClick={() => {
+                  const prompt = formatRevisionPrompt(selected);
+                  try {
+                    void navigator.clipboard?.writeText(prompt)?.catch(() => undefined);
+                  } catch {
+                    // Clipboard may be unavailable in restricted contexts
+                  }
+                  setRevisionCopied(true);
+                }}
+              >
+                {revisionCopied ? 'Copied revision prompt' : 'Copy revision prompt'}
+              </Button>
+              {issueState?.permissions.canEdit && (
+                <Button
+                  variant="secondary"
+                  testId="btn-revise-composer"
+                  onClick={() => {
+                    const seed = `Revise: ${selected.changeset.rationale}`;
+                    setComposerSeedRationale(seed);
+                    setSelected(null);
+                    setComposerOpen(true);
+                  }}
+                >
+                  Revise in composer
+                </Button>
+              )}
+            </div>
+          )}
 
           {(selected.changeset.status === 'proposed' || selected.changeset.status === 'failed') && (
             <section className="rl-actions" aria-label="Proposal actions">
