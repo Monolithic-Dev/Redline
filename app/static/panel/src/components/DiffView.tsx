@@ -66,20 +66,64 @@ function DiffLineView({ line }: { line: DiffLine }) {
   return <p className="rl-diff__body">{line.after ?? line.before ?? ''}</p>;
 }
 
-function lineBeforeText(line: DiffLine): string {
-  if (line.op === 'ins') return '';
-  if (line.segments && line.segments.length > 0) {
-    return line.segments.filter((s) => s.t !== 'ins').map((s) => s.s).join('');
-  }
-  return line.before ?? '';
-}
+function SplitSideLines({ lines, side }: { lines: DiffLine[]; side: 'before' | 'after' }) {
+  const rendered = lines.map((line, idx) => {
+    if (side === 'before' && line.op === 'ins') return null;
+    if (side === 'after' && line.op === 'del') return null;
 
-function lineAfterText(line: DiffLine): string {
-  if (line.op === 'del') return '';
-  if (line.segments && line.segments.length > 0) {
-    return line.segments.filter((s) => s.t !== 'del').map((s) => s.s).join('');
+    if (line.segments && line.segments.length > 0) {
+      const relevant = line.segments.filter((s) => (side === 'before' ? s.t !== 'ins' : s.t !== 'del'));
+      if (relevant.length === 0) return null;
+      return (
+        <div key={idx}>
+          {relevant.map((seg, sIdx) => {
+            if (side === 'before' && seg.t === 'del') {
+              return (
+                <del key={sIdx} className="rl-diff__del">
+                  {seg.s}
+                </del>
+              );
+            }
+            if (side === 'after' && seg.t === 'ins') {
+              return (
+                <ins key={sIdx} className="rl-diff__add">
+                  {seg.s}
+                </ins>
+              );
+            }
+            return <span key={sIdx}>{seg.s}</span>;
+          })}
+        </div>
+      );
+    }
+
+    if (side === 'before') {
+      const txt = line.before ?? (line.op === 'eq' ? line.after : undefined);
+      if (!txt) return null;
+      return (
+        <div key={idx}>
+          {line.op === 'eq' ? <span>{txt}</span> : <del className="rl-diff__del">{txt}</del>}
+        </div>
+      );
+    }
+
+    const txt = line.after ?? line.before;
+    if (!txt) return null;
+    return (
+      <div key={idx}>
+        {line.op === 'eq' ? <span>{txt}</span> : <ins className="rl-diff__add">{txt}</ins>}
+      </div>
+    );
+  }).filter(Boolean);
+
+  if (rendered.length === 0) {
+    return (
+      <span className="rl-diff__context">
+        {side === 'before' ? '(empty)' : '(deleted)'}
+      </span>
+    );
   }
-  return line.after ?? line.before ?? '';
+  return <>{rendered}</>;
 }
 
 function DescriptionBlockView({
@@ -99,36 +143,18 @@ function DescriptionBlockView({
   }
 
   if (mode === 'split') {
-    const beforeLines = block.lines.map(lineBeforeText).filter(Boolean);
-    const afterLines = block.lines.map(lineAfterText).filter(Boolean);
     return (
       <div className="rl-diff__block rl-diff-split" tabIndex={-1} data-testid="diff-block-item">
         <div className="rl-diff-split__col">
           <div className="rl-diff-split__label">Before</div>
           <div className="rl-diff__body">
-            {beforeLines.length > 0 ? (
-              beforeLines.map((txt, idx) => (
-                <div key={idx}>
-                  <del className="rl-diff__del">{txt}</del>
-                </div>
-              ))
-            ) : (
-              <span className="rl-diff__context">(empty)</span>
-            )}
+            <SplitSideLines lines={block.lines} side="before" />
           </div>
         </div>
         <div className="rl-diff-split__col">
           <div className="rl-diff-split__label">After (Proposed)</div>
           <div className="rl-diff__body">
-            {afterLines.length > 0 ? (
-              afterLines.map((txt, idx) => (
-                <div key={idx}>
-                  <ins className="rl-diff__add">{txt}</ins>
-                </div>
-              ))
-            ) : (
-              <span className="rl-diff__context">(deleted)</span>
-            )}
+            <SplitSideLines lines={block.lines} side="after" />
           </div>
         </div>
       </div>

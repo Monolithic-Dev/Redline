@@ -212,6 +212,8 @@ test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboa
     await expect(page.locator('.rl-diff-split').first()).toBeVisible();
     await expect(page.locator('.rl-diff-split').first()).toContainText('Before');
     await expect(page.locator('.rl-diff-split').first()).toContainText('After (Proposed)');
+    await expect(page.locator('.rl-diff-split').first().locator('.rl-diff-split__col').first().locator('del')).toContainText('clck');
+    await expect(page.locator('.rl-diff-split').first().locator('.rl-diff-split__col').nth(1).locator('ins')).toContainText('Pay');
 
     const splitAxe = await new AxeBuilder({ page }).analyze();
     expect(splitAxe.violations).toEqual([]);
