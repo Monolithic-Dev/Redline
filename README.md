@@ -4,7 +4,7 @@
 
 Built for Codegeist 2026 (Apps for Software Teams). Atlassian Forge, Jira Cloud. No LLM in the core, no outbound network calls.
 
-**Demo video:** Pending public YouTube upload · **Install:** Pending production Forge deploy · **Judge instructions:** below
+**Demo video:** Pending public YouTube upload · **Install:** Production deployed (`[2.2.0]`, Runs on Atlassian eligible) — Sharing link pending enablement · **Judge instructions:** below
 
 ## Why
 
@@ -36,25 +36,29 @@ Agents can now edit Jira issues, but Jira has no preview, no conflict check and 
 4. Click **Merge**. Expect confirmation that the merge was read back from Jira. Jira's history shows your name.
 5. Click **Undo this merge**, then **Undo merge**. Expect the description to return to its pre-merge state.
 
-### Test 2. A colleague edits while you review
+### Test 2. Try it on your own issue (not a hardcoded demo)
+
+The sample button only saves setup time. On **any** Jira issue you can edit, open the **Redline** panel, click **+ Propose edit** (or ask **Redline Assistant** in Rovo to fix a typo), review the **Inline** or **Side-by-side** redline diff, click **Merge**, and click **Undo merge**.
+
+### Test 3. A colleague edits while you review
 
 1. On the Redline page, in **Sample issues**, click **Propose again**, then **Simulate edit: no overlap** (a colleague edits another paragraph).
 2. Open the issue. Redline re-applies the proposal to the current text with nothing overlapping. Click **Merge**; your changes land and the colleague's sentence is kept.
 3. Click **Undo this merge**, **Propose again**, then **Simulate edit: overlap** (a colleague edits the same sentence).
 4. Open the issue. One change is marked conflicting and two still apply. Click **Merge the 2 changes that still apply**. The skipped change is listed separately.
 
-### Test 3. Rovo (optional, needs Rovo on your site)
+### Test 4. Rovo (optional, needs Rovo on your site)
 
 Open Rovo chat, choose **Redline Assistant**, open the sample issue and use the first conversation starter ("Tighten the repro steps on this issue and add acceptance criteria"). Expect the assistant to save a proposal and state that nothing has changed in Jira yet. The proposal appears in the issue's Redline panel.
 
-### Test 4. The safety net (optional)
+### Test 5. The safety net (optional)
 
 1. In the project, open **Project settings**, choose **Redline**, turn on the safety net, and click **Save settings**.
 2. On the sample issue open the panel's **History** tab and click **Protect this issue**.
 3. In Jira's own editor delete the table from the description and save.
 4. Back in the **History** tab click **Check now**. Expect a damage warning naming the lost table. Click **Compare and restore**, then **Restore this version**.
 
-### Test 5. An outside agent over MCP (optional)
+### Test 6. An outside agent over MCP (optional)
 
 Follow "Agents" below once an admin enables external MCP access. Expect five tools: `read_issue_for_edit`, `propose_changes`, `get_changeset`, `list_changesets`, `withdraw_changeset`.
 
@@ -86,7 +90,7 @@ Details: [docs/architecture.md](docs/architecture.md), [docs/adf-engine.md](docs
 | **Observability** | Structured JSON logs with zero issue text, in-app Settings -> Diagnostics probes, Forge Console alert targets documented in [docs/runbook.md](docs/runbook.md) |
 | **Release & CI** | Automated `typecheck`, `lint`, `--coverage` thresholds (`85/85/75`), zero unsafe DOM sinks check, manifest scope-freeze check, `npm audit --omit=dev --audit-level=high`, Playwright + axe in [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 | **Accessibility** | Keyboard-only review path (`j`/`k`/`n`/`m`/`u`/`?` + Tab), dark and light themes, `0` axe violations across UI suites |
-| **Runs on Atlassian** | Zero `permissions.external` egress; `forge deploy -e development` confirmed: `"eligible for the Runs on Atlassian program"` |
+| **Runs on Atlassian** | Zero `permissions.external` egress; `forge deploy -e production` (`[2.2.0]`) and `-e development` (`[2.7.0]`) confirmed: `"eligible for the Runs on Atlassian program"` |
 
 ## Evidence
 
@@ -96,7 +100,7 @@ Tested offline across deterministic unit, property, fuzz, and UI suites (`app/`)
 - **3,000+** property runs (`P2`: 1,000 valid-ADF checks, `P4`: 1,000 merge/revert round-trips, `P5`: 1,000 concurrent non-overlapping revert survival checks, plus `P1`/`P3`/`P6`/`P9`)
 - **520** injected interleaving schedules (`0` silent overwrites, `42` flagged after write)
 - **14** idempotency scenarios and **40** safety-net damage-detection pairs (`40` passed)
-- **55** Vitest files (`368` passing tests, `89.2%` lines / `93.95%` functions / `75.7%` branches on `src/core/**`) and **39** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
+- **55** Vitest files (`372` passing tests) and **40** Chromium Playwright UI & `@axe-core/playwright` checks (`0` accessibility violations)
 - **Offline benchmark corpus (`T-E06`):** across all **30** seeded golden specs on `FakeJira`, `0` of `30` Redline edits lost non-target rich-text nodes while our own naive Markdown round-trip control lost nodes on structured documents. Live Jira Cloud site runs (`bench:seed`, `bench:control`, `bench:redline -- --interleave 30`, `bench:report`) read site credentials from `.env` or `app/.env`.
 
 Run `npm test` in `app/`.

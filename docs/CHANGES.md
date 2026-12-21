@@ -165,3 +165,8 @@ This file records architecture decisions, deviations from specs, cut order choic
   - `ProposalCard.tsx`: displays proposal channel (`Rovo`, `MCP`, `Panel`, `Safety net`).
   - `ProposalComposer.tsx`: accepts optional `initialRationale` for one-click revision drafting.
   - `IssuePanel.tsx`: renders simulated merge-order recommendations inside `peer-collision-radar`, a deterministic 4-point pre-merge `confidence-checklist`, and `Copy revision prompt` / `Revise in composer` actions for rejected or conflicting proposals.
+- Production Release & Judging Freeze Record (Mon 21 Dec 2026):
+  - Merged commit: `development` @ `221fa84` (PR #28, GitHub Actions CI run `50844338674` passed; `55` Vitest files / `372` tests, `40` Playwright/axe checks).
+  - Deployed Forge environments: `production` **`[2.2.0]`** and `development` **`[2.7.0]`** (both confirmed `"eligible for the Runs on Atlassian program"`).
+  - Secret hygiene check: `git grep -nE "ATATT|ghp_|API_TOKEN=" -- .` found zero real secrets; `.env` is not tracked in git.
+  - Judging window (`5 Jan – 3 Feb 2027`): do not redeploy production after submission unless fixing a blocking bug.
