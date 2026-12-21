@@ -4,7 +4,8 @@ import { planRevert } from '../adf/patches';
 import { displayLines } from '../adf/plain';
 import { preserveReport } from '../adf/preserve';
 import { assessRisk } from '../adf/risk';
-import type { ChangesetSummary, ChangesetView } from '../api';
+import type { ChangesetSummary, ChangesetView, PeerOverlapSummary } from '../api';
+import { keys } from '../keys';
 import type { Deps, IssueSnapshot } from '../ports';
 import type {
   Actor,
@@ -16,8 +17,9 @@ import type {
   OpState,
   Patches,
 } from '../types';
+import { SCHEMA } from '../version';
 import { readProjectConfig } from './authorize';
-import { issueToFieldSet, tokensForFieldSet } from './lock';
+import { issueToFieldSet, listAllByPrefix, tokensForFieldSet } from './lock';
 import { planMerge } from './plan';
 import { summarize } from './summary';
 
@@ -28,6 +30,40 @@ function touchedFieldsOf(cs: Changeset): FieldName[] {
     for (const f of cs.restore.fields) s.add(f);
   }
   return Array.from(s);
+}
+
+async function findPeerOverlaps(deps: Deps, cs: Changeset): Promise<PeerOverlapSummary[]> {
+  const ownFields = new Set(cs.ops.map((op) => op.field));
+  if (ownFields.size === 0) return [];
+
+  const siblings = await listAllByPrefix<Changeset>(deps, keys.prefix('cs', cs.issueId), 50);
+  const matches: Array<PeerOverlapSummary & { createdAt: string }> = [];
+
+  for (const entry of siblings) {
+    const other = entry.value;
+    if (!other || other.schema !== SCHEMA || other.id === cs.id || other.status !== 'proposed') {
+      continue;
+    }
+    const overlapFields = Array.from(
+      new Set(other.ops.map((op) => op.field).filter((f) => ownFields.has(f)))
+    );
+    if (overlapFields.length === 0) continue;
+
+    matches.push({
+      id: other.id,
+      agentName: other.agentName,
+      via: other.via,
+      rationale: other.rationale,
+      fields: overlapFields,
+      riskTier: other.risk.tier,
+      createdAt: other.createdAt,
+    });
+  }
+
+  return matches
+    .sort((a, b) => (a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0))
+    .slice(0, 5)
+    .map(({ createdAt: _createdAt, ...rest }) => rest);
 }
 
 function diffFromPatches(patches: Patches): FieldDiff[] {
@@ -153,9 +189,12 @@ export async function view(
         (cfg.allowSelfMerge || !isProposer)
     );
 
-    const computedNaiveLoss = deps.features.naiveLossCard
-      ? naiveLoss(curFs.description, plan.result.description, cs.ops)
-      : undefined;
+    const [computedNaiveLoss, peerOverlaps] = await Promise.all([
+      Promise.resolve(
+        deps.features.naiveLossCard ? naiveLoss(curFs.description, plan.result.description, cs.ops) : undefined
+      ),
+      findPeerOverlaps(deps, cs),
+    ]);
 
     return {
       issue: { id: issue.id, key: issue.key, summary: issue.summary },
@@ -172,6 +211,7 @@ export async function view(
       ...(computedNaiveLoss && computedNaiveLoss.totalLost > 0
         ? { naiveLoss: computedNaiveLoss }
         : {}),
+      ...(peerOverlaps.length > 0 ? { peerOverlaps } : {}),
       risk,
       actions: {
         canMerge,
