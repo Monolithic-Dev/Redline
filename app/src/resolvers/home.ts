@@ -133,28 +133,29 @@ export function makeHomeResolvers(depsFactory?: DepsFactory): {
           app: { version: CONTRACT_VERSION, contract: CONTRACT_VERSION },
         };
 
-        if (!req.projectKey) {
+        const activeProjectKey = req.projectKey ?? projects[0]?.key;
+        if (!activeProjectKey) {
           return baseState;
         }
 
-        const projPerms = await deps.jira.asUser().getProjectPermissions(req.projectKey);
+        const projPerms = await deps.jira.asUser().getProjectPermissions(activeProjectKey);
         if (!projPerms.browse) {
           return baseState;
         }
 
         const [open, recent, protectedCount, sampleSearch] = await Promise.all([
-          fetchVisibleOpenChangesets(deps, req.projectKey),
-          fetchRecentProjectChangesets(deps, req.projectKey),
-          deps.features.safetyNet ? countProtectedInProject(deps, req.projectKey) : Promise.resolve(0),
+          fetchVisibleOpenChangesets(deps, activeProjectKey),
+          fetchRecentProjectChangesets(deps, activeProjectKey),
+          deps.features.safetyNet ? countProtectedInProject(deps, activeProjectKey) : Promise.resolve(0),
           deps.jira.asUser().searchIssues(
-            `project = ${req.projectKey} AND labels = redline-sample ORDER BY created DESC`,
+            `project = ${activeProjectKey} AND labels = redline-sample ORDER BY created DESC`,
             { limit: 5 }
           ),
         ]);
 
         return {
           ...baseState,
-          projectKey: req.projectKey,
+          projectKey: activeProjectKey,
           open,
           recent,
           protectedCount,

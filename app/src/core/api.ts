@@ -86,6 +86,15 @@ export interface ChangesetSummary {
   rejectComment?: string;
 }
 
+export interface PeerOverlapSummary {
+  id: string;
+  agentName: string | null;
+  via: Via;
+  rationale: string;
+  fields: FieldName[];
+  riskTier: RiskTier;
+}
+
 export interface ChangesetView {
   issue: { id: string; key: string; summary: string };
   currentTokens: Tokens;
@@ -95,6 +104,7 @@ export interface ChangesetView {
   diff: FieldDiff[];
   preserve: PreserveReport;
   naiveLoss?: NaiveLossReport;
+  peerOverlaps?: PeerOverlapSummary[];
   risk: { tier: RiskTier; reasons: RiskReasonCode[] };
   actions: {
     canMerge: boolean;

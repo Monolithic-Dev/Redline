@@ -92,4 +92,59 @@ describe('view service (T-B03)', () => {
     expect(mv.revertPreview).toBeDefined();
     expect(mv.revertPreview?.patchStates).toEqual([]);
   });
+
+  it('populates peerOverlaps for sibling open proposals modifying the same field', async () => {
+    const env = makeTestEnv();
+    const issue = await env.depsFor('user-1').jira.asUser().getIssue('SW-12');
+
+    const pDesc1 = await propose(env.depsFor('user-1'), actorOf('user-1'), 'rovo', {
+      issueKey: 'SW-12',
+      rationale: 'First description proposal',
+      agent: 'Rovo Planner',
+      changes: [
+        {
+          field: 'description',
+          op: 'insert_block_after',
+          position: 'end',
+          markdown: 'QA section note.',
+        },
+      ],
+      requestId: 'peer-1',
+    });
+    env.clock.advance(5);
+    const pDesc2 = await propose(env.depsFor('user-2'), actorOf('user-2'), 'mcp', {
+      issueKey: 'SW-12',
+      rationale: 'Second overlapping description proposal',
+      agent: 'Claude MCP',
+      changes: [
+        {
+          field: 'description',
+          op: 'insert_block_after',
+          position: 'end',
+          markdown: 'Release blocker note.',
+        },
+      ],
+      requestId: 'peer-2',
+    });
+    env.clock.advance(5);
+    await propose(env.depsFor('user-2'), actorOf('user-2'), 'panel', {
+      issueKey: 'SW-12',
+      rationale: 'Independent label-only proposal',
+      changes: [{ field: 'labels', op: 'add', value: 'peer-safe' }],
+      requestId: 'peer-label',
+    });
+
+    const cs1 = (await env.store.get<Changeset>(keys.cs('10012', pDesc1.changesetId)))!;
+    const view1 = await view(env.depsFor('user-1'), actorOf('user-1'), cs1, issue, true);
+    expect(view1.peerOverlaps).toEqual([
+      {
+        id: pDesc2.changesetId,
+        agentName: 'Claude MCP',
+        via: 'mcp',
+        rationale: 'Second overlapping description proposal',
+        fields: ['description'],
+        riskTier: expect.any(String),
+      },
+    ]);
+  });
 });

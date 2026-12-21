@@ -151,4 +151,61 @@ describe('guard wrapper and resolver registry (T-B07)', () => {
     expect(state.blocks?.[1]?.type).toBe('table');
     expect(state.docCounts?.tables).toBe(1);
   });
+
+  it('getHomeState: auto-loads first creatable project when projectKey is omitted and proposes via blockRef', async () => {
+    const env = makeTestEnv();
+    const reg = createResolvers(() => env.depsFor('user-1'));
+
+    const created = await reg.handlers.createSample({
+      payload: { projectKey: 'SW' },
+      context: { accountId: 'user-1' },
+    });
+    expect(created.ok).toBe(true);
+
+    const homeRes = await reg.handlers.getHomeState({
+      payload: {},
+      context: { accountId: 'user-1' },
+    });
+    expect(homeRes.ok).toBe(true);
+    if (homeRes.ok) {
+      const data = homeRes.data as {
+        projectKey: string | null;
+        open: unknown[];
+        sampleIssues: { key: string }[];
+      };
+      expect(data.projectKey).toBe('SW');
+      expect(data.open.length).toBeGreaterThanOrEqual(1);
+      expect(data.sampleIssues.length).toBeGreaterThanOrEqual(1);
+    }
+
+    // Duplicate phrase across two blocks requires valid `blockRef` (not targetBlockRef)
+    env.jira.seedIssue(
+      issueWith({
+        key: 'SW-77',
+        id: '10077',
+        doc: docOf(['Repeated line item', 'Repeated line item']),
+      })
+    );
+    const issueState = await handleGetIssueState({ issueKey: 'SW-77' }, env.depsFor('user-1'), actorOf('user-1'));
+    const secondRef = issueState.blocks?.[1]?.ref;
+    expect(secondRef).toMatch(/^b1-/);
+
+    const propRes = await reg.handlers.proposeFromPanel({
+      payload: {
+        issueKey: 'SW-77',
+        rationale: 'Update second identical block by AST ref',
+        changes: [
+          {
+            field: 'description',
+            op: 'replace_text',
+            find: 'Repeated line item',
+            replace: 'Targeted second line item',
+            blockRef: secondRef,
+          },
+        ],
+      },
+      context: { accountId: 'user-1' },
+    });
+    expect(propRes.ok).toBe(true);
+  });
 });

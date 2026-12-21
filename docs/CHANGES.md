@@ -140,3 +140,15 @@ This file records architecture decisions, deviations from specs, cut order choic
   - `AgentScorecard.tsx` & `Home.tsx`: added reviewed-merge confidence line (`scorecard-confidence`), live registered Forge App ID MCP endpoint (`https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2`), and one-click `Copy Rovo prompt` (`btn-copy-rovo`).
   - `app/bench/rest-jira.ts`: added `../.env` fallback in `loadBenchEnv` when `app/.env` is absent and no explicit `dotenvPath` argument is passed (verified isolated by `app/test/service/bench-env.test.ts`).
 - Verification after `1.3.0` changes: `55` Vitest files / `368` passing tests (`89.2%` lines, `93.95%` functions, `75.7%` branches, `87.34%` statements on `src/core/**`), `npm run build` clean, `39` Chromium Playwright + `@axe-core/playwright` checks passing with `0` accessibility violations (`test/ui/win-features.spec.ts` expanded to `10` specs), `git diff development -- app/manifest.yml` empty.
+
+---
+
+## 1.4.0 Multi-Agent Collision Radar, Home Test-2 Parity & Composer Block-Ref Fix
+- Date: Mon 21 Dec 2026
+- Contract Invariance: Zero new Forge scopes (`4`), zero new resolvers (`22`), zero new storage key families (`12`), zero new error codes (`20`), zero outbound calls.
+- Additive Optional Response Field (`docs/data-model.md`):
+  - `ChangesetView.peerOverlaps?: PeerOverlapSummary[]` — computed in `view.ts` from open (`proposed`) sibling changesets on the same issue that touch overlapping fields (`description`, `summary`, `labels`, `priority`), warning reviewers before merging colliding agent edits.
+- Bug Fixes & UX Enhancements (`feature/win-upgrades-v4`):
+  - Fixed `ProposalComposer.tsx` `replace_text` payload to pass `blockRef` (matching `Change`) instead of `targetBlockRef`, enabling live AST block-chip disambiguation on duplicate text.
+  - Fixed `home.ts` (`getHomeState`) to auto-select `projects[0]?.key` when `req.projectKey` is omitted so Redline Home loads open proposals, KPIs, sample issues, scorecard, and walkthrough immediately on open.
+  - Added inline Test-2 scenario actions (`Propose again`, `Simulate edit: no overlap`, `Simulate edit: overlap`) to Home **Sample issues** rows alongside `Open in Jira`, upgraded **Connect an agent** with a 5-tool capability surface (`No merge tool exposed`) and client config switcher (Claude Code CLI / MCP JSON / Rovo prompt), and added **Blast-radius integrity proof** + copyable Markdown **Merge receipt** in `IssuePanel.tsx`.
