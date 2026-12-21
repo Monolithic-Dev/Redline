@@ -14,6 +14,7 @@ import type {
   DiffBlock,
   FieldDiff,
   FieldName,
+  FieldSet,
   OpState,
   Patches,
 } from '../types';
@@ -32,12 +33,48 @@ function touchedFieldsOf(cs: Changeset): FieldName[] {
   return Array.from(s);
 }
 
-async function findPeerOverlaps(deps: Deps, cs: Changeset): Promise<PeerOverlapSummary[]> {
+const SIMULATE_DESC_MAX_BYTES = 50_000;
+const SIMULATE_PEER_CAP = 3;
+
+function simulateMergeOrder(
+  curFs: FieldSet,
+  cs: Changeset,
+  other: Changeset
+): Pick<PeerOverlapSummary, 'thisFirstOk' | 'peerFirstOk' | 'recommendedOrder'> {
+  const firstRun = planMerge(curFs, cs.ops, cs.baseTokens);
+  const afterThis = !firstRun.conflict
+    ? planMerge(firstRun.result, other.ops, other.baseTokens)
+    : undefined;
+  const thisFirstOk = Boolean(afterThis && !afterThis.conflict);
+
+  const peerRun = planMerge(curFs, other.ops, other.baseTokens);
+  const afterPeer = !peerRun.conflict
+    ? planMerge(peerRun.result, cs.ops, cs.baseTokens)
+    : undefined;
+  const peerFirstOk = Boolean(afterPeer && !afterPeer.conflict);
+
+  const recommendedOrder: PeerOverlapSummary['recommendedOrder'] =
+    thisFirstOk && peerFirstOk
+      ? 'either'
+      : thisFirstOk
+        ? 'this-first'
+        : peerFirstOk
+          ? 'peer-first'
+          : 'manual';
+
+  return { thisFirstOk, peerFirstOk, recommendedOrder };
+}
+
+async function findPeerOverlaps(
+  deps: Deps,
+  cs: Changeset,
+  curFs: FieldSet
+): Promise<PeerOverlapSummary[]> {
   const ownFields = new Set(cs.ops.map((op) => op.field));
   if (ownFields.size === 0) return [];
 
   const siblings = await listAllByPrefix<Changeset>(deps, keys.prefix('cs', cs.issueId), 50);
-  const matches: Array<PeerOverlapSummary & { createdAt: string }> = [];
+  const matches: Array<{ summary: PeerOverlapSummary; other: Changeset; createdAt: string }> = [];
 
   for (const entry of siblings) {
     const other = entry.value;
@@ -50,20 +87,28 @@ async function findPeerOverlaps(deps: Deps, cs: Changeset): Promise<PeerOverlapS
     if (overlapFields.length === 0) continue;
 
     matches.push({
-      id: other.id,
-      agentName: other.agentName,
-      via: other.via,
-      rationale: other.rationale,
-      fields: overlapFields,
-      riskTier: other.risk.tier,
+      summary: {
+        id: other.id,
+        agentName: other.agentName,
+        via: other.via,
+        rationale: other.rationale,
+        fields: overlapFields,
+        riskTier: other.risk.tier,
+      },
+      other,
       createdAt: other.createdAt,
     });
   }
 
+  const canSimulate = JSON.stringify(curFs.description).length <= SIMULATE_DESC_MAX_BYTES;
   return matches
     .sort((a, b) => (a.createdAt > b.createdAt ? -1 : a.createdAt < b.createdAt ? 1 : 0))
     .slice(0, 5)
-    .map(({ createdAt: _createdAt, ...rest }) => rest);
+    .map((item, idx) =>
+      canSimulate && idx < SIMULATE_PEER_CAP
+        ? { ...item.summary, ...simulateMergeOrder(curFs, cs, item.other) }
+        : item.summary
+    );
 }
 
 function diffFromPatches(patches: Patches): FieldDiff[] {
@@ -193,7 +238,7 @@ export async function view(
       Promise.resolve(
         deps.features.naiveLossCard ? naiveLoss(curFs.description, plan.result.description, cs.ops) : undefined
       ),
-      findPeerOverlaps(deps, cs),
+      findPeerOverlaps(deps, cs, curFs),
     ]);
 
     return {

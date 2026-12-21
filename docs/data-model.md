@@ -364,7 +364,7 @@ export interface ChangesetView {
 
 // Note: HomeState may also carry optional `recent?: ChangesetSummary[]` (last <=100 visible project proposals) and `protectedCount?: number` for scorecard and guided tour UI views.
 // Note: IssueState may also carry optional `blocks?: ReadViewBlock[]` and `docCounts?: Counts` (additive AST context from readViewOf / countNodes for the live block inspector and context-aware proposal composer).
-// Note: ChangesetView may also carry optional `peerOverlaps?: PeerOverlapSummary[]` listing other open proposals on the same issue that modify overlapping fields (`id`, `agentName`, `via`, `rationale`, `fields`, `riskTier`).
+// Note: ChangesetView may also carry optional `peerOverlaps?: PeerOverlapSummary[]` listing other open proposals on the same issue that modify overlapping fields (`id`, `agentName`, `via`, `rationale`, `fields`, `riskTier`, optional `thisFirstOk`, `peerFirstOk`, `recommendedOrder`).
 
 export interface ProposeToolInput {        // flat on the wire: the platform allows string, integer, number, boolean only
   issueKey: string; rationale: string; changesJson: string;   // changesJson = JSON array of Change
