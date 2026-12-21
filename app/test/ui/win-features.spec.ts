@@ -246,6 +246,11 @@ test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboa
     await page.getByTestId('composer-replace').fill('Updated repro step text');
     await page.getByTestId('btn-composer-submit').click();
     await expect(page.getByTestId('detail-diff')).toBeVisible();
+    const sentPayload = await page.evaluate(
+      () => (window as unknown as { __redlineLastPropose?: { changes?: Array<{ blockRef?: string; targetBlockRef?: string }> } }).__redlineLastPropose
+    );
+    expect(sentPayload?.changes?.[0]?.blockRef).toMatch(/^b0-/);
+    expect(sentPayload?.changes?.[0]?.targetBlockRef).toBeUndefined();
 
     await page.goto('/?scenario=waiting');
     await page.getByTestId('btn-open-composer').click();
@@ -276,7 +281,43 @@ test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboa
     await page.getByTestId('btn-copy-mcp').click();
     await expect(page.getByTestId('btn-copy-mcp')).toHaveText('Copied CLI command');
 
+    await page.getByTestId('btn-copy-mcp-json').click();
+    await expect(page.getByTestId('btn-copy-mcp-json')).toHaveText('Copied MCP JSON');
+
+    await expect(page.getByTestId('agent-safety-badge')).toContainText('0 merge tools exposed');
+    await expect(page.getByTestId('agent-tool-chips')).toContainText('read_issue_for_edit');
+
     const accessibility = await new AxeBuilder({ page }).analyze();
     expect(accessibility.violations).toEqual([]);
+  });
+
+  test('ui v1.4: Home Test-2 sample scenarios, IssuePanel peer collision radar, blast-radius bar, merge receipt, and passes axe', async ({
+    page,
+  }) => {
+    await page.goto('/?scenario=home-scorecard');
+    await page.getByTestId('btn-home-sample-basic-SW-12').click();
+    await expect(page.getByTestId('sample-result')).toContainText('Applied basic scenario on SW-12');
+    await page.getByTestId('btn-home-sample-rebase-SW-12').click();
+    await expect(page.getByTestId('sample-result')).toContainText('Applied rebase scenario on SW-12');
+    await page.getByTestId('btn-home-sample-conflict-SW-12').click();
+    await expect(page.getByTestId('sample-result')).toContainText('Applied conflict scenario on SW-12');
+    const homeAxe = await new AxeBuilder({ page }).analyze();
+    expect(homeAxe.violations).toEqual([]);
+
+    await page.goto('/?scenario=peer-overlap');
+    await page.getByTestId('proposal-open').first().click();
+    await expect(page.getByTestId('blast-radius-bar')).toContainText('untouched block(s) preserved byte-for-byte');
+    await expect(page.getByTestId('peer-collision-radar')).toBeVisible();
+    await expect(page.getByTestId('peer-collision-radar')).toContainText('Claude MCP');
+    const peerAxe = await new AxeBuilder({ page }).analyze();
+    expect(peerAxe.violations).toEqual([]);
+
+    await page.goto('/?scenario=merged');
+    await page.getByTestId('proposal-open').first().click();
+    await expect(page.getByTestId('merge-receipt-card')).toBeVisible();
+    await page.getByTestId('btn-copy-receipt').click();
+    await expect(page.getByTestId('btn-copy-receipt')).toHaveText('Copied merge receipt');
+    const receiptAxe = await new AxeBuilder({ page }).analyze();
+    expect(receiptAxe.violations).toEqual([]);
   });
 });

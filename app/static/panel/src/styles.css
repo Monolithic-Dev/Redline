@@ -683,3 +683,54 @@ input {
   font-size: 12px;
   word-break: break-all;
 }
+
+.rl-sample-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.rl-badge-safe {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--ds-radius-s);
+  background-color: var(--ds-background-success);
+  color: var(--ds-text-success);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rl-tool-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0;
+}
+
+.rl-tool-chip {
+  padding: 2px 6px;
+  border-radius: var(--ds-radius-s);
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  font-family: var(--ds-font-mono);
+  font-size: 11px;
+}
+
+.rl-blast-bar {
+  padding: 6px 8px;
+  border-radius: var(--ds-radius-s);
+  border: 1px solid var(--ds-border);
+  background-color: var(--ds-surface-raised);
+  color: var(--ds-text);
+  font-size: 12px;
+}
+
+.rl-receipt-card {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--ds-border);
+  font-size: 12px;
+}

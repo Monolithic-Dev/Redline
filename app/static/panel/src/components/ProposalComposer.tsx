@@ -85,7 +85,7 @@ export function ProposalComposer({
         op: 'replace_text',
         find: findText,
         replace: replaceText,
-        ...(targetBlockRef ? { targetBlockRef } : {}),
+        ...(targetBlockRef ? { blockRef: targetBlockRef } : {}),
       };
     } else if (mode === 'append_markdown') {
       if (!markdown.trim()) {

@@ -19,10 +19,13 @@ export function Home() {
   const [creating, setCreating] = useState(false);
   const [createdNote, setCreatedNote] = useState<string | null>(null);
   const [createdIssueKey, setCreatedIssueKey] = useState<string | null>(null);
+  const [sampleBannerTitle, setSampleBannerTitle] = useState<string>('Sample issue created');
+  const [busySampleKey, setBusySampleKey] = useState<string | null>(null);
   const [error, setError] = useState<ErrorState | null>(null);
   const [statusFilter, setStatusFilter] = useState<string>('all');
   const [agentFilter, setAgentFilter] = useState<string>('all');
   const [mcpCopied, setMcpCopied] = useState(false);
+  const [mcpJsonCopied, setMcpJsonCopied] = useState(false);
   const [rovoCopied, setRovoCopied] = useState(false);
 
   const openIssueInJira = useCallback(async (issueKey: string) => {
@@ -70,9 +73,32 @@ export function Home() {
       });
       return;
     }
+    setSampleBannerTitle('Sample issue created');
     setCreatedIssueKey(res.data.issueKey);
     setCreatedNote(res.data.note);
     await loadHome(projectKey);
+  };
+
+  const handleRunSampleScenario = async (
+    targetIssueKey: string,
+    scenario: 'basic' | 'rebase' | 'conflict'
+  ) => {
+    setBusySampleKey(`${targetIssueKey}:${scenario}`);
+    setError(null);
+    const res = await panelApi.createSample({ issueKey: targetIssueKey, scenario });
+    setBusySampleKey(null);
+    if (!res.ok) {
+      setError({
+        error: 'error' in res ? res.error : undefined,
+        message: 'rejected' in res ? res.message : undefined,
+        retryable: true,
+      });
+      return;
+    }
+    setSampleBannerTitle('Scenario ready');
+    setCreatedIssueKey(res.data.issueKey);
+    setCreatedNote(res.data.note);
+    await loadHome(projectKey || undefined);
   };
 
   const kpi = useMemo(() => {
@@ -192,7 +218,7 @@ export function Home() {
             {createdIssueKey && (
               <div className="rl-banner rl-banner--success" data-testid="sample-result">
                 <div className="rl-row-between">
-                  <strong>Sample issue created: {createdIssueKey}</strong>
+                  <strong>{sampleBannerTitle}: {createdIssueKey}</strong>
                   <Button
                     variant="secondary"
                     testId="btn-open-created-issue"
@@ -223,6 +249,32 @@ export function Home() {
                           onClick={() => void openIssueInJira(s.key)}
                         >
                           Open in Jira
+                        </Button>
+                      </div>
+                      <div className="rl-sample-actions">
+                        <Button
+                          variant="secondary"
+                          testId={`btn-home-sample-basic-${s.key}`}
+                          disabled={creating || busySampleKey !== null}
+                          onClick={() => void handleRunSampleScenario(s.key, 'basic')}
+                        >
+                          {busySampleKey === `${s.key}:basic` ? 'Proposing…' : 'Propose again'}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          testId={`btn-home-sample-rebase-${s.key}`}
+                          disabled={creating || busySampleKey !== null}
+                          onClick={() => void handleRunSampleScenario(s.key, 'rebase')}
+                        >
+                          {busySampleKey === `${s.key}:rebase` ? 'Simulating…' : 'Simulate edit: no overlap'}
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          testId={`btn-home-sample-conflict-${s.key}`}
+                          disabled={creating || busySampleKey !== null}
+                          onClick={() => void handleRunSampleScenario(s.key, 'conflict')}
+                        >
+                          {busySampleKey === `${s.key}:conflict` ? 'Simulating…' : 'Simulate edit: overlap'}
                         </Button>
                       </div>
                     </li>
@@ -344,10 +396,20 @@ export function Home() {
           )}
 
           <section className="rl-card" data-testid="home-connect" aria-label="Connect an agent">
-            <h2>Connect an agent</h2>
+            <div className="rl-row-between">
+              <h2>Connect an agent</h2>
+              <span className="rl-badge-safe" data-testid="agent-safety-badge">
+                Read &amp; Propose only · 0 merge tools exposed
+              </span>
+            </div>
+            <div className="rl-tool-chips" data-testid="agent-tool-chips" aria-label="Exposed MCP and Rovo tools">
+              {['read_issue_for_edit', 'propose_changes', 'get_changeset', 'list_changesets', 'withdraw_changeset'].map((tool) => (
+                <code key={tool} className="rl-tool-chip">{tool}</code>
+              ))}
+            </div>
             <ul>
               <li>
-                <strong>Rovo:</strong> Ask Redline Assistant directly inside Jira.
+                <strong>Rovo:</strong> Ask <strong>Redline Assistant</strong> directly inside Jira.
                 {' '}
                 <Button
                   variant="link"
@@ -372,22 +434,49 @@ export function Home() {
                 <span className="rl-field-help">
                   (gateway: <code>/gateway/api/forge/mcp/{FORGE_APP_ID}</code>)
                 </span>
-                {' '}
-                <Button
-                  variant="link"
-                  testId="btn-copy-mcp"
-                  onClick={() => {
-                    const cmd = `claude mcp add --transport http redline https://mcp.atlassian.com/forge/${FORGE_APP_ID}`;
-                    try {
-                      void navigator.clipboard?.writeText(cmd);
-                    } catch {
-                      // Clipboard may be unavailable in restricted contexts
-                    }
-                    setMcpCopied(true);
-                  }}
-                >
-                  {mcpCopied ? 'Copied CLI command' : 'Copy MCP command'}
-                </Button>
+                <div className="rl-actions">
+                  <Button
+                    variant="secondary"
+                    testId="btn-copy-mcp"
+                    onClick={() => {
+                      const cmd = `claude mcp add --transport http redline https://mcp.atlassian.com/forge/${FORGE_APP_ID}`;
+                      try {
+                        void navigator.clipboard?.writeText(cmd);
+                      } catch {
+                        // Clipboard may be unavailable in restricted contexts
+                      }
+                      setMcpCopied(true);
+                    }}
+                  >
+                    {mcpCopied ? 'Copied CLI command' : 'Copy MCP command'}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    testId="btn-copy-mcp-json"
+                    onClick={() => {
+                      const snippet = JSON.stringify(
+                        {
+                          mcpServers: {
+                            redline: {
+                              type: 'http',
+                              url: `https://mcp.atlassian.com/forge/${FORGE_APP_ID}`,
+                            },
+                          },
+                        },
+                        null,
+                        2
+                      );
+                      try {
+                        void navigator.clipboard?.writeText(snippet);
+                      } catch {
+                        // Clipboard may be unavailable in restricted contexts
+                      }
+                      setMcpJsonCopied(true);
+                    }}
+                  >
+                    {mcpJsonCopied ? 'Copied MCP JSON' : 'Copy MCP JSON'}
+                  </Button>
+                </div>
               </li>
             </ul>
           </section>
