@@ -93,6 +93,9 @@ export interface PeerOverlapSummary {
   rationale: string;
   fields: FieldName[];
   riskTier: RiskTier;
+  thisFirstOk?: boolean;
+  peerFirstOk?: boolean;
+  recommendedOrder?: 'either' | 'this-first' | 'peer-first' | 'manual';
 }
 
 export interface ChangesetView {

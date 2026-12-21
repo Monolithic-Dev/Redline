@@ -3,7 +3,7 @@ import { keys } from '../../src/core/keys.js';
 import { propose } from '../../src/core/service/propose.js';
 import { view, viewList } from '../../src/core/service/view.js';
 import type { Changeset } from '../../src/core/types.js';
-import { actorOf, makeTestEnv, proposeInput } from '../support/builders.js';
+import { actorOf, docOf, issueWith, makeTestEnv, proposeInput } from '../support/builders.js';
 
 describe('view service (T-B03)', () => {
   it('builds live view for proposed changesets with blockers when self-merge is off', async () => {
@@ -144,7 +144,95 @@ describe('view service (T-B03)', () => {
         rationale: 'Second overlapping description proposal',
         fields: ['description'],
         riskTier: expect.any(String),
+        thisFirstOk: true,
+        peerFirstOk: true,
+        recommendedOrder: 'either',
       },
     ]);
+  });
+
+  it('simulates asymmetric and conflicting merge orders across overlapping open proposals', async () => {
+    const env = makeTestEnv();
+    env.jira.seedIssue(
+      issueWith({
+        key: 'SW-88',
+        id: '10088',
+        doc: docOf(['First anchor paragraph.', 'Second trailing paragraph.']),
+      })
+    );
+    const issue = await env.depsFor('user-1').jira.asUser().getIssue('SW-88');
+
+    // A inserts after an anchor sentence; B renames that anchor sentence.
+    // A -> B succeeds (anchor still exists when A runs, then B renames it).
+    // B -> A conflicts (anchor text changed before A runs).
+    const pAnchorInsert = await propose(env.depsFor('user-1'), actorOf('user-1'), 'rovo', {
+      issueKey: 'SW-88',
+      rationale: 'Insert note after step one',
+      agent: 'Rovo Planner',
+      changes: [
+        {
+          field: 'description',
+          op: 'insert_block_after',
+          afterText: 'First anchor paragraph.',
+          markdown: 'Added checklist note.',
+        },
+      ],
+      requestId: 'order-a',
+    });
+    env.clock.advance(5);
+    const pAnchorRename = await propose(env.depsFor('user-2'), actorOf('user-2'), 'mcp', {
+      issueKey: 'SW-88',
+      rationale: 'Rename first paragraph sentence',
+      agent: 'Claude MCP',
+      changes: [
+        {
+          field: 'description',
+          op: 'replace_text',
+          find: 'First anchor paragraph.',
+          replace: 'Updated opening paragraph.',
+        },
+      ],
+      requestId: 'order-b',
+    });
+    env.clock.advance(5);
+    const pMutualConflict = await propose(env.depsFor('user-2'), actorOf('user-2'), 'panel', {
+      issueKey: 'SW-88',
+      rationale: 'Alternative edit to same first paragraph',
+      agent: 'QA Editor',
+      changes: [
+        {
+          field: 'description',
+          op: 'replace_text',
+          find: 'First anchor paragraph.',
+          replace: 'Completely different opening sentence.',
+        },
+      ],
+      requestId: 'order-c',
+    });
+
+    const csA = (await env.store.get<Changeset>(keys.cs('10088', pAnchorInsert.changesetId)))!;
+    const csB = (await env.store.get<Changeset>(keys.cs('10088', pAnchorRename.changesetId)))!;
+
+    const viewA = await view(env.depsFor('user-1'), actorOf('user-1'), csA, issue, true);
+    const peerBFromA = viewA.peerOverlaps?.find((p) => p.id === pAnchorRename.changesetId);
+    expect(peerBFromA).toMatchObject({
+      thisFirstOk: true,
+      peerFirstOk: false,
+      recommendedOrder: 'this-first',
+    });
+
+    const viewB = await view(env.depsFor('user-2'), actorOf('user-2'), csB, issue, true);
+    const peerAFromB = viewB.peerOverlaps?.find((p) => p.id === pAnchorInsert.changesetId);
+    expect(peerAFromB).toMatchObject({
+      thisFirstOk: false,
+      peerFirstOk: true,
+      recommendedOrder: 'peer-first',
+    });
+    const peerCFromB = viewB.peerOverlaps?.find((p) => p.id === pMutualConflict.changesetId);
+    expect(peerCFromB).toMatchObject({
+      thisFirstOk: false,
+      peerFirstOk: false,
+      recommendedOrder: 'manual',
+    });
   });
 });

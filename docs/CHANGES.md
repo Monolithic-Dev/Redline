@@ -153,3 +153,15 @@ This file records architecture decisions, deviations from specs, cut order choic
   - `app/static/panel/src/components/ProposalComposer.tsx`: sends `blockRef` (matching `Change`) instead of `targetBlockRef` on `replace_text`.
   - `app/static/panel/src/routes/Home.tsx`: adds inline Test-2 scenario actions (`Propose again`, `Simulate edit: no overlap`, `Simulate edit: overlap`) to **Sample issues** rows and upgrades **Connect an agent** with 5-tool chips, `0 merge tools exposed` badge, and `Copy MCP JSON`.
   - `app/static/panel/src/routes/IssuePanel.tsx`: renders `peer-collision-radar`, `blast-radius-bar`, and copyable Markdown `merge-receipt-card`.
+
+---
+
+## 1.5.0 Merge-Order Simulator, Word-Level Split Diff & Revision Loop
+- Date: Mon 21 Dec 2026
+- Contract Invariance: Zero new Forge scopes (`4`), zero new resolvers (`22`), zero new storage key families (`12`), zero new error codes (`20`), zero outbound calls.
+- Additive Optional Fields on `PeerOverlapSummary` (`docs/data-model.md`): `thisFirstOk?: boolean`, `peerFirstOk?: boolean`, `recommendedOrder?: 'either' | 'this-first' | 'peer-first' | 'manual'` — simulated in memory with `planMerge` for up to 3 overlapping siblings when the description is `<= 50 KB`.
+- UI Upgrades (`feat/v1-5-winning-polish`):
+  - `DiffView.tsx`: word-level `<del>`/`<ins>` segment highlighting inside side-by-side (`split`) view columns.
+  - `ProposalCard.tsx`: displays proposal channel (`Rovo`, `MCP`, `Panel`, `Safety net`).
+  - `ProposalComposer.tsx`: accepts optional `initialRationale` for one-click revision drafting.
+  - `IssuePanel.tsx`: renders simulated merge-order recommendations inside `peer-collision-radar`, a deterministic 4-point pre-merge `confidence-checklist`, and `Copy revision prompt` / `Revise in composer` actions for rejected or conflicting proposals.
