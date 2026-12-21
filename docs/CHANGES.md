@@ -140,3 +140,16 @@ This file records architecture decisions, deviations from specs, cut order choic
   - `AgentScorecard.tsx` & `Home.tsx`: added reviewed-merge confidence line (`scorecard-confidence`), live registered Forge App ID MCP endpoint (`https://mcp.atlassian.com/forge/93f38277-cb71-47e2-9650-942ea78f5dc2`), and one-click `Copy Rovo prompt` (`btn-copy-rovo`).
   - `app/bench/rest-jira.ts`: added `../.env` fallback in `loadBenchEnv` when `app/.env` is absent and no explicit `dotenvPath` argument is passed (verified isolated by `app/test/service/bench-env.test.ts`).
 - Verification after `1.3.0` changes: `55` Vitest files / `368` passing tests (`89.2%` lines, `93.95%` functions, `75.7%` branches, `87.34%` statements on `src/core/**`), `npm run build` clean, `39` Chromium Playwright + `@axe-core/playwright` checks passing with `0` accessibility violations (`test/ui/win-features.spec.ts` expanded to `10` specs), `git diff development -- app/manifest.yml` empty.
+
+---
+
+## 1.4.0 Multi-Agent Collision Radar, Home Test-2 Parity & Composer Block-Ref Fix
+- Date: Mon 21 Dec 2026
+- Contract Invariance: Zero new Forge scopes (`4`), zero new resolvers (`22`), zero new storage key families (`12`), zero new error codes (`20`), zero outbound calls.
+- Additive Optional Response Field (`docs/data-model.md`):
+  - `ChangesetView.peerOverlaps?: PeerOverlapSummary[]` — computed in `view.ts` from open (`proposed`) sibling changesets on the same issue that touch overlapping fields (`description`, `summary`, `labels`, `priority`).
+- Bug Fixes & UX Enhancements (`feat/v1-4-tdd-upgrades`):
+  - `app/src/resolvers/home.ts`: auto-loads `projects[0]?.key` when `req.projectKey` is omitted (preserving `browse` permission checks).
+  - `app/static/panel/src/components/ProposalComposer.tsx`: sends `blockRef` (matching `Change`) instead of `targetBlockRef` on `replace_text`.
+  - `app/static/panel/src/routes/Home.tsx`: adds inline Test-2 scenario actions (`Propose again`, `Simulate edit: no overlap`, `Simulate edit: overlap`) to **Sample issues** rows and upgrades **Connect an agent** with 5-tool chips, `0 merge tools exposed` badge, and `Copy MCP JSON`.
+  - `app/static/panel/src/routes/IssuePanel.tsx`: renders `peer-collision-radar`, `blast-radius-bar`, and copyable Markdown `merge-receipt-card`.
