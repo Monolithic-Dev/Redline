@@ -311,8 +311,20 @@ test.describe('v1.2.0 Win Upgrades: ProposalComposer and Home Governance Dashboa
     await expect(page.getByTestId('blast-radius-bar')).toContainText('untouched block(s) preserved byte-for-byte');
     await expect(page.getByTestId('peer-collision-radar')).toBeVisible();
     await expect(page.getByTestId('peer-collision-radar')).toContainText('Claude MCP');
+    await expect(page.getByTestId('peer-order-this-first')).toContainText('merge this proposal first');
+    await expect(page.getByTestId('confidence-checklist')).toBeVisible();
     const peerAxe = await new AxeBuilder({ page }).analyze();
     expect(peerAxe.violations).toEqual([]);
+
+    await page.goto('/?scenario=conflict');
+    await page.getByTestId('proposal-open').first().click();
+    await page.getByTestId('btn-copy-revision-prompt').click();
+    await expect(page.getByTestId('btn-copy-revision-prompt')).toHaveText('Copied revision prompt');
+    await page.getByTestId('btn-revise-composer').click();
+    await expect(page.getByTestId('proposal-composer')).toBeVisible();
+    await expect(page.getByTestId('composer-rationale')).toHaveValue(/^Revise:/);
+    const revAxe = await new AxeBuilder({ page }).analyze();
+    expect(revAxe.violations).toEqual([]);
 
     await page.goto('/?scenario=merged');
     await page.getByTestId('proposal-open').first().click();

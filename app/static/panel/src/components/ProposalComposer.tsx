@@ -20,6 +20,7 @@ export function ProposalComposer({
   issueKey,
   currentSummary,
   blocks,
+  initialRationale,
   busy,
   onStartBusy,
   onStopBusy,
@@ -30,6 +31,7 @@ export function ProposalComposer({
   issueKey: string;
   currentSummary: string;
   blocks?: ReadBlock[];
+  initialRationale?: string;
   busy: boolean;
   onStartBusy: () => void;
   onStopBusy: () => void;
@@ -38,7 +40,7 @@ export function ProposalComposer({
   onCancel: () => void;
 }) {
   const [mode, setMode] = useState<ComposerMode>('append_markdown');
-  const [rationale, setRationale] = useState('');
+  const [rationale, setRationale] = useState(initialRationale ?? '');
   const [findText, setFindText] = useState('');
   const [replaceText, setReplaceText] = useState('');
   const [targetBlockRef, setTargetBlockRef] = useState<string>('');

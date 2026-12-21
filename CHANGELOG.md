@@ -2,6 +2,20 @@
 
 All notable changes to Redline are documented here. Detailed architectural & spec decisions live in [docs/CHANGES.md](docs/CHANGES.md).
 
+## [1.5.0] - 2026-12-21
+
+Multi-agent merge-order simulator, word-level split diff, pre-merge confidence checklist, and actionable revision loop on top of the frozen `1.0.0` [docs/data-model.md](docs/data-model.md) contract.
+
+### Added
+- **Merge-order dry-run simulator (`PeerOverlapSummary`):** When overlapping open proposals share an issue, `view.ts` simulates merging both orders (`this -> peer` vs `peer -> this`) in memory via `planMerge` (capped at 3 siblings, `<= 50 KB` description) and shows whether either order succeeds, which proposal should merge first, or whether manual resolution is needed.
+- **Word-level split diff (`DiffView.tsx`):** Side-by-side mode renders inline `<del>`/`<ins>` word segments inside each column instead of highlighting whole lines.
+- **Pre-merge confidence checklist & revision loop (`IssuePanel.tsx`, `ProposalCard.tsx`, `ProposalComposer.tsx`):** Adds channel badges (`Rovo`, `MCP`, `Panel`, `Safety net`) on queue cards, a 4-point deterministic safety checklist above **Merge**, **Copy revision prompt** (for Rovo/MCP agents), and **Revise in composer** with pre-filled rationale on rejected or conflicting proposals.
+
+## [1.4.0] - 2026-12-21
+
+- **Fixes:** Auto-loaded `projects[0]?.key` in `getHomeState({})` when `projectKey` is omitted; fixed `ProposalComposer.tsx` `replace_text` to send `blockRef` instead of `targetBlockRef`.
+- **Added:** `ChangesetView.peerOverlaps` collision radar, inline Test-2 scenario actions on Home **Sample issues**, 5-tool read/propose-only MCP connect card with **Copy MCP JSON**, blast-radius integrity bar, and copyable Markdown **Merge receipt**.
+
 ## [1.3.0] - 2026-12-18
 
 Context-aware AST composer upgrades, side-by-side diff viewer, and live agent-connect controls on top of the frozen `1.0.0` [docs/data-model.md](docs/data-model.md) contract (zero new scopes, resolvers, storage keys, or error codes).
