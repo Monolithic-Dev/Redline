@@ -202,16 +202,72 @@ Project admins control review policy (`Review all` vs `Low-risk auto-merge`), se
 
 ## How It Works
 
-```text
-Panel · Home · Settings (Custom UI)      Redline Assistant (Rovo)      Outside MCP client
-          │ resolvers (22)                       │ 5 actions                   │ 5 tools
-          └────────────────────────┬─────────────┴─────────────────────────────┘
-                                   ▼
-                Core: ADF engine · naive-loss · changesets · write protocol
-                       (pure TypeScript · zero @forge imports)
-                                   │ ports: JiraPort · Store · Clock · IdGen · Logger
-                   ┌───────────────┴────────────────┐
-             Jira Cloud REST (asUser)          Forge storage (KVS)
+### System Architecture
+
+```mermaid
+flowchart TD
+    subgraph Doors["Front Doors (Propose & Review)"]
+        UI["Custom UI (React)<br/>Panel · Home · Settings<br/>22 Forge resolvers"]
+        Rovo["Redline Assistant (Rovo)<br/>rovo:agent · 5 actions<br/>Propose only"]
+        MCP["External MCP Client<br/>rovo:mcp · 5 tools<br/>0 merge tools"]
+    end
+
+    subgraph Core["Pure TypeScript Core (app/src/core/ — Zero @forge imports · Zero LLM · Zero Egress)"]
+        ADF["ADF Engine &amp; Diff<br/>Anchored blockRef ops"]
+        Loss["Preserve &amp; Naive Loss<br/>Tables, mentions, images"]
+        Merge["3-Way Merge &amp; Order Sim<br/>Collision radar"]
+        Lock["Write Lock &amp; Undo<br/>SHA-256 token checks"]
+        Safety["Safety Net Engine<br/>Damage detection &amp; restore"]
+    end
+
+    subgraph Ports["Ports &amp; Adapters"]
+        JP["JiraPort → ForgeJira<br/>Jira Cloud REST v3<br/>asUser() for every write"]
+        ST["Store → Forge KVS<br/>12 key families<br/>cs · q · snap · ver · prot · lock"]
+    end
+
+    UI --> Core
+    Rovo --> Core
+    MCP --> Core
+
+    Core --> JP
+    Core --> ST
+
+    JP --> Jira[("Jira Cloud")]
+    ST --> KVS[("Atlassian Forge Storage")]
+```
+
+### Guarded Merge & Undo Flow
+
+```mermaid
+sequenceDiagram
+    participant A as Agent (Rovo / MCP) or Composer
+    participant C as Redline Core
+    participant K as Forge KVS
+    participant J as Jira Cloud REST
+    participant U as Reviewing Human
+
+    A->>C: propose_changes (anchored ops + baseToken)
+    C->>K: Save changeset (status: open)
+    Note over A,J: Jira issue is untouched until a human approves
+
+    U->>C: Open proposal & inspect redline diff
+    C-->>U: Risk tier, Naive Loss proof, Collision Radar, SHA-256 digest
+
+    U->>C: Click Merge
+    C->>K: Acquire per-issue lock + write intent
+    C->>J: Re-read current issue (asUser)
+    C->>C: Verify SHA-256 base token & 3-way merge
+    C->>J: Write only changed fields (asUser)
+    C->>J: Read back to verify & detect interleaving
+    C->>K: Store reversible block patches + release lock
+    C-->>U: Verified Merge Receipt (history credits U)
+
+    opt One-Click Undo
+        U->>C: Undo this merge
+        C->>K: Load reversible block patches
+        C->>J: Replay revert keeping non-overlapping edits (asUser)
+        C-->>U: Restored & verified
+    end
 ```
 
 Deep-dive docs: [docs/architecture.md](docs/architecture.md) · [docs/adf-engine.md](docs/adf-engine.md) · [docs/data-model.md](docs/data-model.md) · [docs/permissions.md](docs/permissions.md) · [docs/runbook.md](docs/runbook.md).
